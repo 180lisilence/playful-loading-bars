@@ -1,0 +1,14 @@
+{
+  "source_url": "https://noclipepe.pages.dev/loading/",
+  "retrieved_date": "2026-11-14",
+  "content_type": "text/html; charset=utf-8",
+  "original_bytes": 73497,
+  "original_sha256": "38e2b6376b44fcfb1e7298b9d48f67fba1a561179f69dbb98117d060a9038baa",
+  "preview_changes": [
+    "Changed the browser title.",
+    "Removed the top-left link to the author's home page and its styles.",
+    "Removed the two status text lines beneath the loader; loader and worker animation are preserved."
+  ],
+  "external_asset_dependencies": [],
+  "source_license": "No explicit license declaration found in the retrieved page."
+}
