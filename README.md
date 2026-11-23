@@ -1,6 +1,6 @@
 # 有趣的像素加载动画
 
-三个自制主题，以及一个提供创作灵感的第三方盖房子参考。动画使用 Canvas 2D，音效由 Web Audio 在浏览器中实时合成；每份演示 HTML 都可以独立、离线打开。
+太空补给站、森林生长、猫咪搬家、山间铁路四个自制主题，以及一个提供创作灵感的第三方盖房子参考。动画使用 Canvas 2D，音效由 Web Audio 在浏览器中实时合成；每份演示 HTML 都可以独立、离线打开。
 
 ![三个自制主题预览](assets/overview.png)
 
@@ -9,6 +9,7 @@
 | 太空补给站 | 宇航员搬运补给、电池充能，天空有流星和卫星，完成后火箭升空。 | [space-station.html](demos/space-station.html) |
 | 森林生长 | 精灵沿进度前沿浇水，树木、动物逐渐出现，完成时整片森林盛放。 | [forest-growth.html](demos/forest-growth.html) |
 | 猫咪搬家 | 多只猫咪往返搬箱子，送到当前进度处放下，家具按原尺寸逐层出现。 | [cat-moving.html](demos/cat-moving.html) |
+| 山间铁路 · 云岭邮路 | 工人沿石桥铺轨，邮车从清晨驶入夜色，到站交信、放星灯。 | [完整 HTML](mountain-railway/index.html) · [六步提示词](mountain-railway/prompts.txt) · [分步源码](mountain-railway/) |
 | 盖房子参考（第三方作品） | 小工人搬砖施工、点击互动和程序合成音效。保留原作品的加载与结局机制。 | [construction-reference.html](demos/construction-reference.html) |
 
 盖房子参考来自 [noclipepe 的原始演示](https://noclipepe.pages.dev/loading/)，并非本仓库的原创作品。来源和整理记录见 [第三方说明](THIRD_PARTY_NOTICES.md)。
@@ -19,13 +20,13 @@ GitHub 打开 `.html` 文件时通常显示源码，不能直接操作里面的�
 
 1. 点击仓库上方 **Code → Download ZIP**。
 2. 解压文件后，双击根目录的 [index.html](index.html)，选择想看的动画。
-3. 也可以直接双击 `demos/` 中的任意 HTML 文件。
+3. 山间铁路也可以直接双击 [mountain-railway/index.html](mountain-railway/index.html)。六步教程的每个版本都可单独打开。
 
 无需安装依赖、启动服务器或联网下载素材。建议使用 Chrome、Edge 或 Safari 等现代浏览器。
 
-[三个自制主题总览](demos/themes-overview.html) 可以在同一页面比较太空、森林和猫咪三款。根目录 `index.html` 是下载后的本地四款预览入口。
+[三个自制主题总览](demos/themes-overview.html) 可以在同一页面比较太空、森林和猫咪三款。根目录 `index.html` 是下载后全部五款动画的预览入口。
 
-## 三个自制主题的交互和声音
+## 太空、森林和猫咪的交互和声音
 
 - 首次打开后，**点击一下进度条启用声音**。浏览器需要用户操作后才能播放音频。
 - 点击角色会跳跃；搬运中的角色还可能掉落物品。点击空白处会让整条按压、抖动并回弹。
@@ -44,8 +45,9 @@ GitHub 打开 `.html` 文件时通常显示源码，不能直接操作里面的�
 ## 源码和重建
 
 ```text
-index.html                         本地四款预览入口
+index.html                         本地五款预览入口
 demos/                             可独立打开的完整 HTML
+mountain-railway/                    铁路完整版、六步提示词、分步 HTML 和可编辑源码
 src/progress-themes.js             三主题绘图、人物运动与故事状态
 src/theme-audio.js                 三主题 Web Audio 音效
 src/verify-*.cjs                   无外部依赖的 Node.js 验证脚本
@@ -77,6 +79,6 @@ node src/verify-audio-sync.cjs
 
 ## 来源与授权记录
 
-本仓库没有设置统一的开源许可证。三个自制主题与第三方盖房子参考分别整理，不将第三方代码标注为自制作品，也不为它另行授予许可证。
+本仓库没有设置统一的开源许可证。四个自制主题与第三方盖房子参考分别整理，不将第三方代码标注为自制作品，也不为它另行授予许可证。
 
 保存参考页面时没有发现明确的许可证声明；已保留原始 HTML、来源、下载日期和校验值。参考代码的使用及再分发请以原作者提供的授权说明为准。详情见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

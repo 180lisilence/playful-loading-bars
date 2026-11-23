@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eaece3">
+<link rel="icon" href="data:,">
+<title>云岭邮路 · 山间铁路加载动画</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light}
+html,body{margin:0;min-height:100%;background:#eaece3}
+body{min-height:100svh;display:grid;place-items:center;font-family:"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}
+main{
+ --bar-width:min(92vw,1000px);
+ --base-rim:clamp(4px,calc(.48vw + 1px),7px);
+ --rim:calc(2.5 * var(--base-rim));
+ /* Grow both sides outwards, keeping the railway at its original scale. */
+ width:min(100vw,calc(var(--bar-width) + 2 * (var(--rim) - var(--base-rim))));
+}
+.capsule{padding:calc(var(--rim) - 1px);border:1px solid #a4ac99;border-radius:9999px;background:linear-gradient(#fff9e7,#ebe8d5 50%,#c9d0bb);box-shadow:inset 0 1px 0 #fffdf1,inset 0 -1px 0 #a9b39e,0 8px 12px -10px #43574199;user-select:none;-webkit-user-select:none}
+.scene{position:relative;width:100%;aspect-ratio:4;border-radius:9999px;background:#e4cdaf;overflow:hidden;overflow:clip;clip-path:inset(0 round 9999px);touch-action:pan-y;isolation:isolate}
+.scene::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #4158496b,inset 0 2px 1px #fff9e03b;pointer-events:none}
+.world{position:absolute;top:0;left:0;transform-origin:0 0}
+#painting{width:100%;height:100%;display:block;image-rendering:pixelated}
+.verge{position:absolute;top:0;height:100%;width:auto;image-rendering:pixelated;pointer-events:none}
+.west{right:100%}.east{left:100%}
+.hit{position:absolute;padding:0;margin:0;border:0;border-radius:2px;background:transparent;cursor:pointer;color:inherit;touch-action:pan-y}
+.hit:focus-visible{outline:2px dashed #ffdd88;outline-offset:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:650px){main{--bar-width:94vw}.scene{aspect-ratio:3.35}}
+@media(max-width:460px){.scene{aspect-ratio:3.05}}
+@media(max-height:360px) and (min-width:651px){main{--bar-width:min(92vw,1000px,calc((100svh - 24px)*3.9))}}
+</style>
+</head>
+<body>
+<main aria-label="山间铁路加载动画">
+ <article class="capsule">
+  <div class="scene" aria-label="山间铁路互动场景" aria-describedby="instructions">
+   <div class="world">
+    <canvas class="verge west" width="44" height="254" aria-hidden="true"></canvas>
+    <canvas class="verge east" width="44" height="254" aria-hidden="true"></canvas>
+    <canvas id="painting" width="800" height="254" role="progressbar" aria-label="铁路铺设进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="percent">0%</span></canvas>
+    <button class="hit" data-hit="whistle" aria-label="拉响汽笛"></button>
+    <button class="hit" data-hit="mail" aria-label="从邮车放纸飞机"></button>
+    <button class="hit" data-hit="driver" aria-label="和司机打招呼"></button>
+    <button class="hit" data-hit="postman" aria-label="点邮差跳一下"></button>
+    <button class="hit" data-hit="child" aria-label="点站台上的孩子跳一下"></button>
+    <button class="hit" data-hit="worker" aria-label="和钉道工打招呼"></button>
+    <button class="hit" data-hit="aligner" aria-label="看校轨工撬轨"></button>
+    <button class="hit" data-hit="ballast" aria-label="看铺砟工铲碎石"></button>
+    <button class="hit" data-hit="sleeper" aria-label="看枕木工扛木枕"></button>
+    <button class="hit" data-hit="flagger" aria-label="和领班挥旗致意"></button>
+    <button class="hit" data-hit="crane" aria-label="点亮铺枕吊机警示灯"></button>
+    <button class="hit" data-hit="tamper" aria-label="让捣固机加振"></button>
+    <button class="hit" data-hit="signal" aria-label="扳动信号臂"></button>
+    <button class="hit" data-hit="station" aria-label="敲响站铃"></button>
+    <button class="hit" data-hit="bird" aria-label="招呼山雀邮使"></button>
+    <button class="hit" data-hit="replay" aria-label="重新发车" hidden></button>
+   </div>
+  </div>
+ </article>
+ <p id="instructions" class="sr">点人物让他跳起来。点车头鸣笛，点邮车放纸飞机，也可以点铺枕吊机、捣固机、山雀、信号臂或车站。长按场景可加速。空格暂停，M 切换声音，R 重新发车。星灯升起后可以点车头上方的百分比气泡重新发车。</p>
+ <span class="sr" id="arrival" role="status"></span>
+</main>
+<script src="railway.js"></script>
+<script src="sky.js"></script>
+<script src="scenery.js"></script>
+<script src="machines.js"></script>
+<script src="actors.js"></script>
+<script src="celebration.js"></script>
+<script src="audio.js"></script>
+<script src="journey.js"></script>
+</body>
+</html>
