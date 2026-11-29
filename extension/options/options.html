@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>像素下载进度条 · 设置</title>
+<link rel="icon" href="../icons/icon48.png">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+<h1>像素下载进度条</h1>
+<p class="lead">动画只跟随真实下载字节：<code>bytesReceived / totalBytes</code>。服务器没有给出 Content-Length 时封顶 92%，下载完成后补满并播放结局。</p>
+
+<form id="form">
+  <label class="field">
+    <span>主题</span>
+    <select name="theme">
+      <option value="auto">自动（按下载编号轮换）</option>
+      <option value="space">太空补给站</option>
+      <option value="forest">森林生长</option>
+      <option value="cats">猫咪搬家</option>
+    </select>
+  </label>
+
+  <label class="field">
+    <span>最短展示时长（秒）</span>
+    <input type="number" name="minDisplay" min="0" max="30" step="1">
+    <small>下载完成后再停留这么久，让结局动画放完。</small>
+  </label>
+
+  <label class="check"><input type="checkbox" name="autoOpen"> 开始下载时自动弹出监视窗口</label>
+  <label class="check"><input type="checkbox" name="closeWhenDone"> 全部完成后自动关闭监视窗口</label>
+  <label class="check"><input type="checkbox" name="aggregate"> 多个下载同时进行时显示合计进度</label>
+  <label class="check"><input type="checkbox" name="sound"> 启用音效（首次需在窗口里点一下进度条解锁）</label>
+
+  <div class="actions">
+    <button type="submit" class="primary">保存</button>
+    <button type="button" id="reset" class="ghost">恢复默认</button>
+    <button type="button" id="openMonitor" class="ghost">打开监视窗口</button>
+    <span id="status" role="status"></span>
+  </div>
+</form>
+
+<p class="foot">快捷键 Alt+Shift+D 开关监视窗口。动画代码与网页演示版同源，改主题请编辑 <code>src/progress-themes.js</code> 后运行 <code>python scripts/build_extension.py</code>。</p>
+</main>
+<script src="options.js"></script>
+</body>
+</html>

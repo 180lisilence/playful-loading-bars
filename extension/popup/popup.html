@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>像素下载进度条</title>
+<link rel="icon" href="../icons/icon48.png">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="head">
+  <span class="brand">像素下载进度条</span>
+  <button type="button" id="settings" class="ghost" title="打开设置">设置</button>
+</header>
+
+<div id="empty" class="empty" hidden>
+  <p>暂无进行中的下载</p>
+  <p class="sub">从浏览器下载任意文件，这里和监视窗口会自动跟上真实字节进度。</p>
+</div>
+<ul id="list" class="list"></ul>
+
+<footer class="foot">
+  <nav class="chips" aria-label="主题">
+    <button type="button" data-theme="auto">自动</button>
+    <button type="button" data-theme="space">太空</button>
+    <button type="button" data-theme="forest">森林</button>
+    <button type="button" data-theme="cats">猫咪</button>
+  </nav>
+  <button type="button" id="open" class="primary">打开监视窗口</button>
+</footer>
+
+<template id="row">
+  <li class="row">
+    <div class="row-head">
+      <span class="name"></span>
+      <span class="pct"></span>
+    </div>
+    <canvas class="mini" width="320" height="80" aria-label="下载动画"></canvas>
+    <div class="row-meta"><span class="bytes"></span><span class="speed"></span></div>
+  </li>
+</template>
+
+<script src="../engine/themed-audio.js"></script>
+<script src="../engine/themed-progress.js"></script>
+<script src="../monitor/download-progress.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

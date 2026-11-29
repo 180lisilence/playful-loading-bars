@@ -42,16 +42,30 @@ GitHub 打开 `.html` 文件时通常显示源码，不能直接操作里面的�
 
 这些都是演示进度，没有绑定实际下载、文件处理或后台任务。
 
+## 浏览器扩展：真实下载进度
+
+`extension/` 是把同一套动画接到真实下载字节的 MV3 扩展：`chrome.downloads` 的 `bytesReceived / totalBytes` 直接驱动人物走位，下载完成时播放结局再自动关窗。只有 `downloads` 和 `storage` 两个权限，不注入网页。
+
+![扩展监视窗口](assets/extension-monitor.png)
+
+在 `edge://extensions` 或 `chrome://extensions` 打开开发人员模式，选择「加载解压缩的扩展」指向 `extension/` 即可。安装步骤、进度口径、构建和端到端验证命令见 [扩展说明](extension/README.md)。
+
+
 ## 源码和重建
 
 ```text
 index.html                         本地五款预览入口
 demos/                             可独立打开的完整 HTML
 mountain-railway/                    铁路完整版、六步提示词、分步 HTML 和可编辑源码
+extension/                         MV3 下载进度扩展（engine/ 由 src/ 生成）
 src/progress-themes.js             三主题绘图、人物运动与故事状态
 src/theme-audio.js                 三主题 Web Audio 音效
 src/verify-*.cjs                   无外部依赖的 Node.js 验证脚本
 scripts/build.py                   从公共源码重建自制主题 HTML
+scripts/build_extension.py         同步引擎到扩展并打包 dist/*.zip
+scripts/slow-server.py             限速下载源（端到端测试用）
+scripts/capture-page.cjs           CDP 驱动无头 Edge 截扩展页面
+scripts/e2e-download.cjs           真实下载 → 扩展动画的端到端断言
 reference/construction/original.html
 reference/construction/source-info.json
 assets/                           预览图片
@@ -61,6 +75,7 @@ assets/                           预览图片
 
 ```sh
 python3 scripts/build.py
+python3 scripts/build_extension.py
 ```
 
 重建不需要安装第三方 Python 包，也不会改动盖房子参考。日常双击预览不需要 Python。
@@ -73,7 +88,10 @@ node src/verify-forest-motion.cjs
 node src/verify-cat-motion.cjs
 node src/verify-auto-complete.cjs
 node src/verify-audio-sync.cjs
+node src/verify-download-progress.cjs
 ```
+
+扩展的真实下载链路可以本地复现：先 `python3 scripts/slow-server.py` 启动限速源，再 `node scripts/e2e-download.cjs`，会加载未打包扩展、跑一次 24 MB 真实下载，并断言比例、完成、自动关窗和无长度下载的 92% 封顶。
 
 验证脚本中的音效测试检查事件触发与同步关系，不会播放声音。
 

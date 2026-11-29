@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>像素下载进度条</title>
+<link rel="icon" href="../icons/icon48.png">
+<link rel="stylesheet" href="monitor.css">
+</head>
+<body class="theme-space" data-state="boot">
+<header class="bar">
+  <span class="label">下载中</span>
+  <strong id="filename" title="">等待下载…</strong>
+  <span id="percent" class="percent">0%</span>
+</header>
+<main class="stage">
+  <canvas id="stage" aria-label="下载进度动画"></canvas>
+</main>
+<footer class="meta">
+  <span id="bytes">0 B</span>
+  <span class="dot">·</span>
+  <span id="speed">—</span>
+  <span class="dot">·</span>
+  <span id="eta">—</span>
+  <span class="spacer"></span>
+  <nav class="themes" aria-label="主题">
+    <button type="button" data-theme="space" title="太空补给站">太空</button>
+    <button type="button" data-theme="forest" title="森林生长">森林</button>
+    <button type="button" data-theme="cats" title="猫咪搬家">猫咪</button>
+  </nav>
+  <button type="button" id="close" class="icon" title="关闭窗口">✕</button>
+</footer>
+<script src="../engine/themed-audio.js"></script>
+<script src="../engine/themed-progress.js"></script>
+<script src="download-progress.js"></script>
+<script src="monitor.js"></script>
+</body>
+</html>

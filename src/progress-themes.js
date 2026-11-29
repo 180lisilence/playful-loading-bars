@@ -906,6 +906,9 @@
     const state={time:0,held:false,heldAt:0,hover:false,paused:false,burst:0,bounds:null,buffer:makeCanvas(W,H),downX:0,dragged:false,pointer:null};
     const query=new URLSearchParams(location.search),fixed=query.has('progress')?clamp(Number(query.get('progress'))):null;
     const still=query.get('still')==='1',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // External mode: a host (browser extension, download monitor) supplies progress each frame.
+    const external=typeof options.progress==='function';
+    let extDone=0,extClock=0,extPhase='work';
     const sound=root.ThemedAudio?root.ThemedAudio.create(theme):{activate(){},play(){},loop(){},setPaused(){},reset(){},destroy(){},stats(){return {unlocked:false,active:false,events:0};}};
     let audioTracker=createAudioTracker(theme);
     if(theme==='space')e.spaceCrew=still?spaceCrewSnapshot(fixed||0,18,fixed>=1?3.2:0):createSpaceCrew();
@@ -987,22 +990,28 @@
     function spring(key,target,k,damp,dt){const m=e.motion,v=e.velocity;v[key]+=((target-m[key])*k-v[key]*damp)*dt;m[key]+=v[key]*dt;}
     function tick(now){
       const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
-      if(!state.paused){
-        state.time+=dt;
+      // Hosts may mount into a detached node; keep the loop alive until layout exists.
+      if(cw<=0||ch<=0){raf=requestAnimationFrame(tick);return;}
+      const extP=external?clamp(options.progress()):null;
+      const extPaused=external&&typeof options.paused==='function'&&options.paused();
+      if(!state.paused&&!extPaused){
+        state.time+=dt;extClock+=dt;
         const fast=state.held&&!state.dragged&&now-state.heldAt>350?3.2:1;
-        const previousPhase=e.story.phase;
-        if(fixed===null)advanceStory(e.story,dt,fast);
+        const viewStory=external?{...e.story,p:extP,phase:extP>=1?'complete':'work'}:(fixed===null?e.story:{...e.story,p:fixed,phase:fixed>=1?'complete':'work'});
+        const previousPhase=extPhase,viewPhase=viewStory.phase;
+        if(!external&&fixed===null)advanceStory(e.story,dt,fast);
+        extPhase=viewPhase;
         if(e.spaceCrew){
-          if(previousPhase==='complete'&&e.story.phase==='work')e.spaceCrew=createSpaceCrew();
-          advanceSpaceCrew(e.spaceCrew,fixed===null?e.story:{...e.story,p:fixed,phase:fixed>=1?'complete':'work'},dt,fast);
+          if(previousPhase==='complete'&&viewPhase==='work')e.spaceCrew=createSpaceCrew();
+          advanceSpaceCrew(e.spaceCrew,viewStory,dt,fast);
         }
         if(e.forestGrove){
-          if(previousPhase==='complete'&&e.story.phase==='work')e.forestGrove=createForestGrove();
-          advanceForestGrove(e.forestGrove,fixed===null?e.story:{...e.story,p:fixed,phase:fixed>=1?'complete':'work'},dt,fast);
+          if(previousPhase==='complete'&&viewPhase==='work')e.forestGrove=createForestGrove();
+          advanceForestGrove(e.forestGrove,viewStory,dt,fast);
         }
         if(e.catHouse){
-          if(previousPhase==='complete'&&e.story.phase==='work')e.catHouse=createCatHouse();
-          advanceCatHouse(e.catHouse,fixed===null?e.story:{...e.story,p:fixed,phase:fixed>=1?'complete':'work'},dt,fast);
+          if(previousPhase==='complete'&&viewPhase==='work')e.catHouse=createCatHouse();
+          advanceCatHouse(e.catHouse,viewStory,dt,fast);
         }
         state.burst=Math.max(0,state.burst-dt);
         for(const [id,q] of Object.entries(e.reactions)){q.age+=dt;if(q.age>1.3)delete e.reactions[id];}
@@ -1016,17 +1025,23 @@
         spring('tug',tug*.45,160,14,dt/3);spring('tilt',tug*.00065,160,13,dt/3);
       }
       e.motion.shake*=Math.exp(-dt*7.5);
-      const p=fixed===null?e.story.p:fixed,done=p>=1?(fixed===null?e.story.done:state.time%7):0;
-      syncThemeAudio(audioTracker,e,sound,{paused:state.paused||still,time:state.time,progress:p,done,phase:fixed===null?e.story.phase:p>=1?'complete':'work'});
+      let p,done;
+      if(external){p=extP;if(p<.995)extDone=0;else extDone+=dt;done=p>=1?extDone:0;}
+      else{p=fixed===null?e.story.p:fixed;done=p>=1?(fixed===null?e.story.done:state.time%7):0;}
+      syncThemeAudio(audioTracker,e,sound,{paused:state.paused||extPaused||still,time:state.time,progress:p,done,phase:external?(p>=1?'complete':'work'):(fixed===null?e.story.phase:p>=1?'complete':'work')});
       const t=still?18:state.time,complete=still&&p>=1?3.2:done;
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
       if(reduced){e.motion.shake*=.3;e.motion.lift*=.8;}
       const fadeStart=theme==='cats'?11.3:7.8;
       if(done>fadeStart)ctx.globalAlpha=clamp(1-(done-fadeStart)/.7);
-      if(fixed===null&&e.story.clock<.6)ctx.globalAlpha*=smooth(e.story.clock/.6);
-      const result=renderFrame(ctx,theme,p,t,complete,cw,ch,makeCanvas,state.buffer,state.burst,e);state.bounds=result.bounds;ctx.globalAlpha=1;
+      if(external){ctx.globalAlpha*=smooth(Math.min(1,extClock/.6));}
+      else if(fixed===null&&e.story.clock<.6)ctx.globalAlpha*=smooth(e.story.clock/.6);
+      let result;
+      try{result=renderFrame(ctx,theme,p,t,complete,cw,ch,makeCanvas,state.buffer,state.burst,e);}
+      catch(err){root.__themedProgressError=err;raf=requestAnimationFrame(tick);return;}
+      state.bounds=result.bounds;ctx.globalAlpha=1;
       const pct=Math.round(p*100);if(pct!==lastAria){canvas.setAttribute('aria-valuenow',String(pct));canvas.dataset.progress=String(pct);lastAria=pct;}
-      canvas.dataset.phase=fixed===null?e.story.phase:p>=1?'complete':'loading';canvas.dataset.nudges=String(e.story.nudges);
+      canvas.dataset.phase=external?(p>=1?'complete':'loading'):(fixed===null?e.story.phase:p>=1?'complete':'loading');canvas.dataset.nudges=String(e.story.nudges);
       canvas.dataset.activeReactions=String(Object.keys(e.reactions).length);
       canvas.dataset.storyEvent=e.story.event===-1?'none':String(e.story.event);
       canvas.dataset.shake=e.motion.shake.toFixed(2);

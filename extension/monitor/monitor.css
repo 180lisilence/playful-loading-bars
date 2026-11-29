@@ -1,0 +1,46 @@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font:13px/1.4 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:#3e463c;background:#eee8dd;display:flex;flex-direction:column;
+  padding:8px 12px 6px;gap:6px;overflow:hidden;-webkit-user-select:none;user-select:none;
+  transition:background .25s,color .25s;border-radius:10px;
+}
+body.theme-space{background:#0d1727;color:#d8e7e6}
+body.theme-forest{background:#e6ebe0;color:#3d4a38}
+body.theme-cats{background:#eee2d8;color:#5a4536}
+
+.bar{display:flex;align-items:center;gap:8px;min-height:22px}
+.label{
+  font:10px/1 ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;
+  padding:3px 6px;border-radius:4px;background:rgba(255,255,255,.45);color:inherit;opacity:.8;
+}
+body.theme-space .label{background:rgba(255,255,255,.12)}
+#filename{flex:1;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.percent{font:12px/1 ui-monospace,monospace;letter-spacing:1px;opacity:.9;font-variant-numeric:tabular-nums}
+
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas#stage{display:block;width:100%;height:100%;max-height:140px;touch-action:none;outline:0;cursor:pointer}
+
+.meta{display:flex;align-items:center;gap:6px;font:11px/1 ui-monospace,monospace;opacity:.85;min-height:20px;white-space:nowrap}
+.meta .dot{opacity:.4}
+#bytes,#speed,#eta{font-variant-numeric:tabular-nums}
+.spacer{flex:1}
+.themes{display:flex;gap:2px}
+.themes button,.meta .icon{
+  font:11px/1 inherit;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.28);
+  border-radius:5px;padding:3px 7px;cursor:pointer;transition:background .15s,border-color .15s;
+}
+.meta .icon{padding:3px 6px}
+.themes button:hover,.meta .icon:hover{background:rgba(127,127,127,.24)}
+.themes button[aria-pressed="true"]{border-color:rgba(127,127,127,.7);background:rgba(127,127,127,.34)}
+.themes button:focus-visible,.meta .icon:focus-visible{outline:2px solid #71918c;outline-offset:1px}
+
+body[data-state="complete"] .label{background:#7fae8c;color:#0d2018}
+body[data-state="complete"] .percent{opacity:1}
+body[data-state="error"] .label{background:#c4705f;color:#fff4ef}
+body[data-state="idle"] #filename{opacity:.6}
+
+.hint{
+  position:absolute;left:12px;bottom:4px;font:10px/1 ui-monospace,monospace;opacity:.55;pointer-events:none;
+}

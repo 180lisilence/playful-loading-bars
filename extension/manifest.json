@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "像素下载进度条",
+  "version": "0.1.0",
+  "description": "真实下载字节驱动的像素加载动画：太空补给站、森林生长、猫咪搬家。",
+  "minimum_chrome_version": "109",
+  "permissions": ["downloads", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "像素下载进度条",
+    "default_popup": "popup/popup.html"
+  },
+  "options_page": "options/options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "toggle-monitor": {
+      "suggested_key": { "default": "Alt+Shift+D" },
+      "description": "打开或关闭下载监视窗口"
+    }
+  }
+}
