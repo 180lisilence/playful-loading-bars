@@ -8,33 +8,50 @@
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#eee8dd;color:#3e463c;font:16px/1.7 system-ui,-apple-system,"PingFang SC",sans-serif}
-main{max-width:560px;margin:auto;padding:32px 18px 48px}
-h1{margin:0 0 8px;font-size:28px;line-height:1.25}
-p{margin:0 0 24px;color:#63695d}
-nav{display:grid;grid-template-columns:1fr;gap:14px}
-a{display:block;color:inherit;text-decoration:none;background:#fbf8ef;border:1px solid #d1d1bf;padding:20px;border-radius:14px}
-a:active{transform:scale(.98)}
-strong{display:block;font-size:19px;margin:4px 0}
-small{display:block;color:#6e7468;font-size:14px}
-.number{font:12px/1.2 ui-monospace,monospace;letter-spacing:2px;color:#87917e}
-footer{margin-top:24px;color:#6e7468;font-size:13px}
-#update{margin-top:24px}
-#check-update{background:#3e463c;color:#fbf8ef;border:0;padding:12px 20px;border-radius:12px;font-size:15px;font-weight:600}
-#update-box{margin-top:10px;color:#63695d;font-size:13px;line-height:1.6}
+body{margin:0;background:#eee8dd;color:#3e463c;font:14px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif}
+main{max-width:560px;margin:auto;padding:20px 14px 40px}
+h1{margin:0 0 6px;font-size:18px;line-height:1.25}
+p{margin:0 0 18px;color:#63695d;font-size:12px}
+nav{display:grid;grid-template-columns:1fr;gap:12px}
+.card{background:#fbf8ef;border:1px solid #d1d1bf;border-radius:14px;overflow:hidden}
+.stage{position:relative;width:100%;height:160px;background:#fff}
+iframe.preview{display:block;width:100%;height:100%;border:0}
+.meta{padding:10px 12px 12px}
+.number{font:10px/1.2 ui-monospace,monospace;letter-spacing:1.5px;color:#87917e}
+strong{display:block;font-size:13px;margin:3px 0 1px}
+small{display:block;color:#6e7468;font-size:11px}
+footer{margin-top:18px;color:#6e7468;font-size:12px}
+#update{margin-top:18px}
+#check-update{background:#3e463c;color:#fbf8ef;border:0;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600}
+#update-box{margin-top:8px;color:#63695d;font-size:12px;line-height:1.6}
 #update-box a{color:#71918c}
 </style>
 </head>
 <body>
 <main>
 <h1>像素加载动画</h1>
-<p>点击一款开始播放，系统返回键回到本页。音效需先在动画里点一下进度条启用。</p>
+<p>五款动画在本页直接播放，离线运行，无需联网。</p>
 <nav aria-label="加载动画列表">
-<a href="space.html"><span class="number">01 / SPACE</span><strong>太空补给站</strong><small>宇航员搬运补给，电池舱充能，火箭点火升空。</small></a>
-<a href="forest.html"><span class="number">02 / FOREST</span><strong>森林生长</strong><small>精灵沿进度浇水，森林生长，完成后整片盛放。</small></a>
-<a href="cats.html"><span class="number">03 / CATS</span><strong>猫咪搬家</strong><small>小猫往返搬箱子，家具逐层出现，新家布置完成。</small></a>
-<a href="railway.html"><span class="number">04 / RAILWAY</span><strong>山间铁路 · 云岭邮路</strong><small>施工队边走边铺轨，邮车穿过晨昏，到站送出一封信。</small></a>
-<a href="construction.html"><span class="number">05 / REFERENCE</span><strong>盖房子参考</strong><small>第三方参考作品本地整理版，作者与来源见仓库说明。</small></a>
+  <div class="card">
+    <div class="stage"><iframe class="preview" src="space.html" title="太空补给站" loading="lazy"></iframe></div>
+    <div class="meta"><span class="number">01 / SPACE</span><strong>太空补给站</strong><small>宇航员搬运补给，电池舱充能，火箭点火升空。</small></div>
+  </div>
+  <div class="card">
+    <div class="stage"><iframe class="preview" src="forest.html" title="森林生长" loading="lazy"></iframe></div>
+    <div class="meta"><span class="number">02 / FOREST</span><strong>森林生长</strong><small>精灵沿进度浇水，森林生长，完成后整片盛放。</small></div>
+  </div>
+  <div class="card">
+    <div class="stage"><iframe class="preview" src="cats.html" title="猫咪搬家" loading="lazy"></iframe></div>
+    <div class="meta"><span class="number">03 / CATS</span><strong>猫咪搬家</strong><small>小猫往返搬箱子，家具逐层出现，新家布置完成。</small></div>
+  </div>
+  <div class="card">
+    <div class="stage"><iframe class="preview" src="railway.html" title="山间铁路 · 云岭邮路" loading="lazy"></iframe></div>
+    <div class="meta"><span class="number">04 / RAILWAY</span><strong>山间铁路 · 云岭邮路</strong><small>施工队边走边铺轨，邮车穿过晨昏，到站送出一封信。</small></div>
+  </div>
+  <div class="card">
+    <div class="stage"><iframe class="preview" src="construction.html" title="盖房子参考" loading="lazy"></iframe></div>
+    <div class="meta"><span class="number">05 / REFERENCE</span><strong>盖房子参考</strong><small>第三方参考作品本地整理版，作者与来源见仓库说明。</small></div>
+  </div>
 </nav>
 <section id="update">
   <button id="check-update" type="button">检查更新</button>
@@ -47,6 +64,13 @@ footer{margin-top:24px;color:#6e7468;font-size:13px}
   var UPDATE_URL = "https://lizyi.asia/loadingbars/";
   var box = document.getElementById("update-box");
   var btn = document.getElementById("check-update");
+
+  // 同源 iframe 加载后注入概览小窗样式（space/forest/cats 提供 body.overview）
+  document.querySelectorAll("iframe.preview").forEach(function (f) {
+    f.addEventListener("load", function () {
+      try { f.contentDocument.body.classList.add("overview"); } catch (e) {}
+    });
+  });
 
   function currentCode() {
     try {
