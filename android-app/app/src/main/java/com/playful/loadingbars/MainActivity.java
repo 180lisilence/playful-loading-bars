@@ -3,6 +3,11 @@ package com.playful.loadingbars;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.database.Cursor;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Bundle;
@@ -15,16 +20,31 @@ import android.webkit.DownloadListener;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
 
 public class MainActivity extends Activity {
 
     private WebView webView;
+    private String expectedSha;
+    private long expectedSize = -1;
+    private long pendingDownloadId = -1;
+    private BroadcastReceiver downloadReceiver;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
+        registerDownloadReceiver();
 
         if (savedInstanceState != null) {
             initWebView();
@@ -80,7 +100,10 @@ public class MainActivity extends Activity {
                     req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fname);
                     req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                     DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                    if (dm != null) dm.enqueue(req);
+                    if (dm != null) {
+                        pendingDownloadId = dm.enqueue(req);
+                        fetchExpectationsAsync(url);
+                    }
                 } catch (Exception ignored) {
                 }
             }
@@ -106,6 +129,99 @@ public class MainActivity extends Activity {
         webView.loadUrl(url);
     }
 
+    /* ---------- 更新包完整性校验 ---------- */
+
+    private void registerDownloadReceiver() {
+        downloadReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (id != pendingDownloadId) return;
+                verifyDownload(id);
+            }
+        };
+        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(downloadReceiver, filter);
+        }
+    }
+
+    private void fetchExpectationsAsync(final String apkUrl) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection conn = null;
+                try {
+                    int slash = apkUrl.lastIndexOf('/');
+                    String base = slash >= 0 ? apkUrl.substring(0, slash + 1) : apkUrl;
+                    URL u = new URL(base + "version.json");
+                    conn = (HttpURLConnection) u.openConnection();
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(10000);
+                    InputStream is = conn.getInputStream();
+                    StringBuilder sb = new StringBuilder();
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = is.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
+                    is.close();
+                    JSONObject j = new JSONObject(sb.toString());
+                    String fname = Uri.parse(apkUrl).getLastPathSegment();
+                    if (fname.equals(j.optString("apk"))) {
+                        expectedSha = j.optString("sha256", "");
+                        expectedSize = j.optLong("size", -1);
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    private void verifyDownload(long id) {
+        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        if (dm == null) return;
+        Cursor c = dm.query(new DownloadManager.Query().setFilterById(id));
+        try {
+            if (!c.moveToFirst()) return;
+            int status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
+            if (status != DownloadManager.STATUS_SUCCESSFUL) return;
+            String path = c.getString(c.getColumnIndex(DownloadManager.COLUMN_LOCAL_FILENAME));
+            if (path == null) return;
+            File f = new File(path);
+            if (expectedSha == null || expectedSha.isEmpty()) return; // 无期望值，放行
+            String actual = sha256File(f);
+            boolean ok = actual != null && actual.equalsIgnoreCase(expectedSha);
+            if (expectedSize > 0 && f.length() != expectedSize) ok = false;
+            if (!ok) {
+                dm.remove(id);
+                if (f.exists()) f.delete();
+                Toast.makeText(this, "安装包校验失败，已删除", Toast.LENGTH_LONG).show();
+            }
+        } finally {
+            c.close();
+        }
+    }
+
+    private static String sha256File(File f) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            FileInputStream fis = new FileInputStream(f);
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = fis.read(buf)) > 0) md.update(buf, 0, n);
+            fis.close();
+            byte[] d = md.digest();
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK && webView != null && webView.canGoBack()) {
@@ -125,6 +241,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (downloadReceiver != null) {
+            try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
+            downloadReceiver = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;

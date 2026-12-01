@@ -33,23 +33,23 @@ footer{margin-top:18px;color:#6e7468;font-size:12px}
 <p>五款动画在本页直接播放，离线运行，无需联网。</p>
 <nav aria-label="加载动画列表">
   <div class="card">
-    <div class="stage"><iframe class="preview" src="space.html" title="太空补给站" loading="lazy"></iframe></div>
+    <div class="stage"><iframe class="preview" data-src="space.html" title="太空补给站"></iframe></div>
     <div class="meta"><span class="number">01 / SPACE</span><strong>太空补给站</strong><small>宇航员搬运补给，电池舱充能，火箭点火升空。</small></div>
   </div>
   <div class="card">
-    <div class="stage"><iframe class="preview" src="forest.html" title="森林生长" loading="lazy"></iframe></div>
+    <div class="stage"><iframe class="preview" data-src="forest.html" title="森林生长"></iframe></div>
     <div class="meta"><span class="number">02 / FOREST</span><strong>森林生长</strong><small>精灵沿进度浇水，森林生长，完成后整片盛放。</small></div>
   </div>
   <div class="card">
-    <div class="stage"><iframe class="preview" src="cats.html" title="猫咪搬家" loading="lazy"></iframe></div>
+    <div class="stage"><iframe class="preview" data-src="cats.html" title="猫咪搬家"></iframe></div>
     <div class="meta"><span class="number">03 / CATS</span><strong>猫咪搬家</strong><small>小猫往返搬箱子，家具逐层出现，新家布置完成。</small></div>
   </div>
   <div class="card">
-    <div class="stage"><iframe class="preview" src="railway.html" title="山间铁路 · 云岭邮路" loading="lazy"></iframe></div>
+    <div class="stage"><iframe class="preview" data-src="railway.html" title="山间铁路 · 云岭邮路"></iframe></div>
     <div class="meta"><span class="number">04 / RAILWAY</span><strong>山间铁路 · 云岭邮路</strong><small>施工队边走边铺轨，邮车穿过晨昏，到站送出一封信。</small></div>
   </div>
   <div class="card">
-    <div class="stage"><iframe class="preview" src="construction.html" title="盖房子参考" loading="lazy"></iframe></div>
+    <div class="stage"><iframe class="preview" data-src="construction.html" title="盖房子参考"></iframe></div>
     <div class="meta"><span class="number">05 / REFERENCE</span><strong>盖房子参考</strong><small>第三方参考作品本地整理版，作者与来源见仓库说明。</small></div>
   </div>
 </nav>
@@ -64,13 +64,35 @@ footer{margin-top:18px;color:#6e7468;font-size:12px}
   var UPDATE_URL = "https://lizyi.asia/loadingbars/";
   var box = document.getElementById("update-box");
   var btn = document.getElementById("check-update");
+  var previews = Array.prototype.slice.call(document.querySelectorAll("iframe.preview"));
 
-  // 同源 iframe 加载后注入概览小窗样式（space/forest/cats 提供 body.overview）
-  document.querySelectorAll("iframe.preview").forEach(function (f) {
+  function armPreview(f) {
     f.addEventListener("load", function () {
       try { f.contentDocument.body.classList.add("overview"); } catch (e) {}
     });
-  });
+  }
+
+  // 离屏卡片不加载并 display:none 暂停 rAF；进入视口再加载，降低低端机并发开销
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var f = en.target.querySelector("iframe.preview");
+        if (!f) return;
+        if (en.isIntersecting) {
+          if (!f.getAttribute("src")) {
+            f.src = f.getAttribute("data-src");
+            armPreview(f);
+          }
+          f.style.display = "";
+        } else {
+          f.style.display = "none";
+        }
+      });
+    }, {rootMargin: "120px 0px"});
+    previews.forEach(function (f) { io.observe(f.closest(".card")); });
+  } else {
+    previews.forEach(function (f) { f.src = f.getAttribute("data-src"); armPreview(f); });
+  }
 
   function currentCode() {
     try {

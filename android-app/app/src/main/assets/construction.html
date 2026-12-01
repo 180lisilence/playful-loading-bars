@@ -1140,7 +1140,7 @@ function bakeAll(){
 function resize(){
   const d=window.devicePixelRatio||1;
   cv.width=Math.max(64,Math.round(cv.clientWidth*d)); cv.height=Math.max(64,Math.round(cv.clientHeight*d));
-  k=Math.min(cv.width,cv.height)/STAGE; clampView(); bakeAll();
+  k=Math.min(cv.width/OUT.w,cv.height/OUT.h); clampView(); bakeAll();
 }
 addEventListener('resize',()=>{ resize(); render(); });
 
@@ -1193,10 +1193,10 @@ function drawFakeCursor(){
 /* ---------- input ---------- */
 /* two fingers zoom, one finger drags while zoomed in */
 const view={z:1,x:0,y:0};
-function viewT(){ const a=k*view.z, x0=(cv.width-STAGE*k)/2, y0=(cv.height-STAGE*k)/2; return {a,x:x0+view.x,y:y0+view.y}; }
+function viewT(){ const a=k*view.z, x0=(cv.width-OUT.w*a)/2-OUT.x*a, y0=(cv.height-OUT.h*a)/2-OUT.y*a; return {a,x:x0+view.x,y:y0+view.y}; }
 function clampView(){
   view.z=clamp(view.z,1,4);
-  const a=k*view.z, x0=(cv.width-STAGE*k)/2, y0=(cv.height-STAGE*k)/2, w=STAGE*a, h=STAGE*a;
+  const a=k*view.z, x0=(cv.width-OUT.w*a)/2-OUT.x*a, y0=(cv.height-OUT.h*a)/2-OUT.y*a, w=OUT.w*a, h=OUT.h*a;
   const fit=(t,size,span)=> size<=span ? (span-size)/2 : clamp(t,span-size,0);
   view.x=fit(x0+view.x,w,cv.width)-x0; view.y=fit(y0+view.y,h,cv.height)-y0;
   if(view.z<=1.001){ view.z=1; view.x=view.y=0; }
@@ -1215,7 +1215,7 @@ function gestureMove(e){
   if(touches.size===2){
     const now=pinchState(), T=viewT(), sx=(pinchM[0]-T.x)/T.a, sy=(pinchM[1]-T.y)/T.a;
     view.z=clamp(view.z*now.d/pinchD,1,4);
-    const a=k*view.z, x0=(cv.width-STAGE*k)/2, y0=(cv.height-STAGE*k)/2;
+    const a=k*view.z, x0=(cv.width-OUT.w*a)/2-OUT.x*a, y0=(cv.height-OUT.h*a)/2-OUT.y*a;
     view.x=now.m[0]-sx*a-x0; view.y=now.m[1]-sy*a-y0;
     clampView(); pinchD=now.d; pinchM=now.m;
   } else if(touches.size===1&&view.z>1){
