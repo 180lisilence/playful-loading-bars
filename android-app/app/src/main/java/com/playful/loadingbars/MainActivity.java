@@ -2,11 +2,16 @@ package com.playful.loadingbars;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.pm.PackageInfo;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
+import android.webkit.DownloadListener;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -53,8 +58,41 @@ public class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                injectAppInfo();
+            }
+        });
         webView.setBackgroundColor(0xFF_EE_E8_DD);
+        webView.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String userAgent,
+                                        String contentDisposition, String mimeType, long contentLength) {
+                if (url == null || !url.toLowerCase().endsWith(".apk")) return;
+                try {
+                    DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                    req.setMimeType("application/vnd.android.package-archive");
+                    req.setTitle("下载更新安装包");
+                    String fname = Uri.parse(url).getLastPathSegment();
+                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fname);
+                    req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    if (dm != null) dm.enqueue(req);
+                } catch (Exception ignored) {
+                }
+            }
+        });
+    }
+
+    private void injectAppInfo() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            String js = "window.__APP_INFO__={code:" + pi.versionCode + ",name:\""
+                    + pi.versionName + "\"};";
+            webView.evaluateJavascript(js, null);
+        } catch (Exception ignored) {
+        }
     }
 
     private void enterWeb() {

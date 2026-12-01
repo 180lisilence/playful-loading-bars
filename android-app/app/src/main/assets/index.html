@@ -19,6 +19,10 @@ strong{display:block;font-size:19px;margin:4px 0}
 small{display:block;color:#6e7468;font-size:14px}
 .number{font:12px/1.2 ui-monospace,monospace;letter-spacing:2px;color:#87917e}
 footer{margin-top:24px;color:#6e7468;font-size:13px}
+#update{margin-top:24px}
+#check-update{background:#3e463c;color:#fbf8ef;border:0;padding:12px 20px;border-radius:12px;font-size:15px;font-weight:600}
+#update-box{margin-top:10px;color:#63695d;font-size:13px;line-height:1.6}
+#update-box a{color:#71918c}
 </style>
 </head>
 <body>
@@ -32,7 +36,44 @@ footer{margin-top:24px;color:#6e7468;font-size:13px}
 <a href="railway.html"><span class="number">04 / RAILWAY</span><strong>山间铁路 · 云岭邮路</strong><small>施工队边走边铺轨，邮车穿过晨昏，到站送出一封信。</small></a>
 <a href="construction.html"><span class="number">05 / REFERENCE</span><strong>盖房子参考</strong><small>第三方参考作品本地整理版，作者与来源见仓库说明。</small></a>
 </nav>
+<section id="update">
+  <button id="check-update" type="button">检查更新</button>
+  <div id="update-box" class="meta"></div>
+</section>
 <footer>所有动画离线运行，无需联网。</footer>
 </main>
+<script>
+(function () {
+  var UPDATE_URL = "https://lizyi.asia/loadingbars/";
+  var box = document.getElementById("update-box");
+  var btn = document.getElementById("check-update");
+
+  function currentCode() {
+    try {
+      return (window.__APP_INFO__ && window.__APP_INFO__.code) || 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function check() {
+    box.textContent = "正在检查更新…";
+    fetch(UPDATE_URL + "version.json", {cache: "no-store"})
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function (v) {
+        if (v.versionCode > currentCode()) {
+          var note = v.note ? "<br>" + v.note : "";
+          box.innerHTML = "发现新版本 v" + v.versionName + "（versionCode " + v.versionCode + "）" +
+            note + '<br><a href="' + UPDATE_URL + v.apk + '">下载安装包</a>';
+        } else {
+          box.textContent = "已是最新版本";
+        }
+      })
+      .catch(function () { box.textContent = "更新检查失败，请稍后再试"; });
+  }
+
+  btn.addEventListener("click", check);
+})();
+</script>
 </body>
 </html>
