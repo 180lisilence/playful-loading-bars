@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+def ksProps = new Properties()
+file('../keystore/keystore.properties').withInputStream { ksProps.load(it) }
+
+android {
+    namespace 'com.playful.loadingbars'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.playful.loadingbars"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(ksProps['storeFile'])
+            storePassword ksProps['storePassword']
+            keyAlias ksProps['keyAlias']
+            keyPassword ksProps['keyPassword']
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}

@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 :root{color-scheme:light}
 html,body{margin:0;min-height:100%;background:#eaece3}
-body{min-height:100svh;display:grid;place-items:center;font-family:"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100svh;display:grid;place-items:center;font-family:"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}
 main{
  --bar-width:min(92vw,1000px);
  --base-rim:clamp(4px,calc(.48vw + 1px),7px);
@@ -30,7 +30,7 @@ main{
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:650px){main{--bar-width:94vw}.scene{aspect-ratio:3.35}}
 @media(max-width:460px){.scene{aspect-ratio:3.05}}
-@media(max-height:360px) and (min-width:651px){main{--bar-width:min(92vw,1000px,calc((100svh - 24px)*3.9))}}
+@media(max-height:360px) and (min-width:651px){main{--bar-width:min(92vw,1000px,calc((100vh - 24px)*3.9))}}
 </style>
 </head>
 <body>
@@ -943,11 +943,11 @@ const RailScenery = (() => {
   function print(c,layer,i,amount) {
     const first=lightKeys[i], next=lightKeys[i+1], foregroundOnly=layer==='front';
     if(amount<1) {
-      first[layer] ||= makeLayer(first.palette,foregroundOnly);
+      if(!first[layer]) first[layer]=makeLayer(first.palette,foregroundOnly);
       c.drawImage(first[layer],0,0);
     }
     if(amount>0) {
-      next[layer] ||= makeLayer(next.palette,foregroundOnly);
+      if(!next[layer]) next[layer]=makeLayer(next.palette,foregroundOnly);
       c.save();
       // The lower layer is fully opaque inside the exact same skyline at every hour.
       c.globalAlpha=amount;
