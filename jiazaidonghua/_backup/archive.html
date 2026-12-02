@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文章归档 · 我的博客</title>
+<meta name="description" content="按时间归档的所有博客文章，记录生活与开发的点点滴滴。">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="assets/css/blog.css">
+<style>
+.archive-list { max-width: 720px; margin: 0 auto; padding: 40px 20px; }
+.archive-year { font-size: 28px; font-weight: 700; color: var(--brand); margin: 40px 0 20px; padding-bottom: 10px; border-bottom: 2px solid var(--line); }
+.archive-item { display: flex; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.archive-date { color: var(--muted); font-size: 14px; width: 100px; flex-shrink: 0; font-family: monospace; }
+.archive-title { color: var(--text); text-decoration: none; font-size: 16px; flex: 1; }
+.archive-title:hover { color: var(--brand); }
+.archive-count { color: var(--muted); font-size: 14px; margin-left: 10px; }
+</style>
+</head>
+<body>
+
+<button class="global-sun-btn" id="globalSunBtn" title="切换主题 · 按住可拖动">☀️</button>
+<style>
+.global-sun-btn{position:fixed;top:16px;right:16px;z-index:999999;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,200,50,.7);background:linear-gradient(135deg,#ffd700,#ff8c00);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 12px rgba(255,165,0,.5);transition:all .3s;animation:globalSunSpin 6s linear infinite}
+.global-sun-btn:hover{transform:scale(1.15) rotate(15deg);box-shadow:0 4px 20px rgba(255,165,0,.8);animation-play-state:paused}
+@keyframes globalSunSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.global-sun-btn{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.global-sun-btn.dragging{cursor:grabbing;transition:none!important;animation-play-state:paused!important;box-shadow:0 8px 24px rgba(255,165,0,.85)!important}
+</style>
+<script>
+(function(){
+  var btn=document.getElementById("globalSunBtn");
+  if(!btn)return;
+  var html=document.documentElement;
+  function setTheme(t){html.setAttribute("data-theme",t);if(btn)btn.textContent=t==="light"?"🌙":"☀️";}
+  var saved=localStorage.getItem("globalTheme");
+  if(saved==="light"||saved==="dark"){setTheme(saved);}
+  else{setTheme(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");}
+  if(btn)btn.addEventListener("click",function(e){e.stopPropagation();var cur=(html.getAttribute("data-theme")==="light")?"light":"dark";var next=cur==="light"?"dark":"light";setTheme(next);localStorage.setItem("globalTheme",next);});
+  var KEY="globalSunPos",x=null,y=null;
+  try{var s=localStorage.getItem(KEY);if(s){var p=JSON.parse(s);if(typeof p.x==="number"&&typeof p.y==="number"){x=p.x;y=p.y;}}}catch(e){}
+  function clamp(){var w=btn.offsetWidth||42,h=btn.offsetHeight||42;x=Math.max(0,Math.min(x,window.innerWidth-w));y=Math.max(0,Math.min(y,window.innerHeight-h));}
+  function render(noAnim){if(x===null||y===null)return;clamp();if(noAnim)btn.style.transition="none";btn.style.left=x+"px";btn.style.top=y+"px";btn.style.right="auto";btn.style.bottom="auto";if(noAnim)requestAnimationFrame(function(){btn.style.transition="";});}
+  render(true);
+  window.addEventListener("resize",function(){if(x!==null&&y!==null)render(false);});
+  var dragging=false,moved=false,sx=0,sy=0,ox=0,oy=0;
+  btn.addEventListener("pointerdown",function(e){dragging=true;moved=false;if(btn.setPointerCapture)btn.setPointerCapture(e.pointerId);btn.classList.add("dragging");sx=e.clientX;sy=e.clientY;var r=btn.getBoundingClientRect();ox=r.left;oy=r.top;x=ox;y=oy;});
+  btn.addEventListener("pointermove",function(e){if(!dragging)return;var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>4||Math.abs(dy)>4)moved=true;x=ox+dx;y=oy+dy;render(false);});
+  function end(){if(!dragging)return;dragging=false;btn.classList.remove("dragging");try{localStorage.setItem(KEY,JSON.stringify({x:x,y:y}));}catch(e){}}
+  btn.addEventListener("pointerup",end);
+  btn.addEventListener("pointercancel",end);
+  btn.addEventListener("click",function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false;}},true);
+})();
+</script>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a href="index.html" class="brand"><span class="dot"></span>我的博客</a>
+    <nav class="nav-links">
+      <a href="index.html">首页</a>
+      <a href="archive.html" class="active">归档</a>
+      <a href="tags.html">标签</a>
+      <a href="/my">我的发布</a>
+      <a href="/workbench/">工作台</a>
+      <a href="index.html#about">关于</a>
+      <a href="/write">写文章</a>
+      <a href="/login">登录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="archive-list">
+  <h1>📚 文章归档</h1>
+  <p style="color:var(--muted); margin-bottom: 30px;">所有文章按时间排列，共 7 篇</p>
+
+  <div class="archive-year">2026</div>
+
+  <div class="archive-item">
+    <span class="archive-date">2026-11-29</span>
+    <a href="posts/micro-ui-lab.html" class="archive-title">七种「点下去之后」：把状态反馈做成一个能点的页面</a>
+  </div>
+
+  <div class="archive-item">
+    <span class="archive-date">2026-11-29</span>
+    <a href="posts/links-roundup-2026-11-29.html" class="archive-title">动效活力</a>
+  </div>
+
+  <div class="archive-item">
+    <span class="archive-date">2026-11-13</span>
+    <a href="posts/blog-history.html" class="archive-title">云客建站全记录：从私人工作台到公开数字花园</a>
+  </div>
+
+  <div class="archive-item">
+    <span class="archive-date">2026-09-08</span>
+    <a href="posts/woldvein-project.html" class="archive-title">woldvein 项目全景复盘：从启动器到游戏 AI</a>
+  </div>
+
+  <div class="archive-item">
+    <span class="archive-date">2026-08-26</span>
+    <a href="posts/hello-world.html" class="archive-title">你好，博客的第一篇</a>
+  </div>
+
+  <div class="archive-item">
+    <span class="archive-date">2026-08-26</span>
+    <a href="posts/data-local-first.html" class="archive-title">为什么所有数据都放在本地</a>
+  </div>
+
+  <div class="archive-item">
+    <span class="archive-date">2026-08-26</span>
+    <a href="posts/workbench-intro.html" class="archive-title">我的个人工作台长什么样</a>
+  </div>
+
+</main>
+
+<script src="/nav-user.js"></script>
+<script src="/assets/js/nav-mobile.js" defer></script>
+</body>
+</html>
+

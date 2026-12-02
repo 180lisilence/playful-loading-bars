@@ -3032,6 +3032,23 @@ const RailAudio = (() => {
   reset();updateLayout();render();observer.observe(scene);requestAnimationFrame(frame);
 })();
 
+/* WebView < 88 lacks CSS aspect-ratio; give .scene an explicit height so the canvas is not 0 high. */
+(function(){
+  var sc=document.querySelector('.scene');
+  if(!sc)return;
+  function fit(){
+    var w=sc.getBoundingClientRect().width;
+    if(!w)return;
+    if(sc.clientHeight>24)return;
+    var r=4;
+    if(w<=460)r=3.05;else if(w<=650)r=3.35;
+    if(w>650&&window.innerHeight<=360)r=3.9;
+    sc.style.height=(w/r)+'px';
+  }
+  fit();
+  window.addEventListener('resize',function(){sc.style.height='';fit();});
+})();
+
 </script>
 </body>
 </html>
