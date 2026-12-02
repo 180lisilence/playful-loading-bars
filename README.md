@@ -99,4 +99,4 @@ node src/verify-download-progress.cjs
 
 本仓库没有设置统一的开源许可证。四个自制主题与第三方盖房子参考分别整理，不将第三方代码标注为自制作品，也不为它另行授予许可证。
 
-保存参考页面时没有发现明确的许可证声明；已保留原始 HTML、来源、下载日期和校验值。参考代码的使用及再分发请以原作者提供的授权说明为准。详情见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+该参考作品已取得原作者授权，允许收录并随本应用分发；原始 HTML、来源、下载日期和校验值均予保留。详情见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

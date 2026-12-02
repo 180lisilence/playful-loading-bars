@@ -194,6 +194,21 @@ def step_inbox(c, apk, ver_name, ver_code, note):
         log(out.strip())
 
 
+# 根目录索引跳转页：/loadingbars/ 无静态首页，跳转至 official/index.html，避免 403
+ROOT_INDEX_HTML = """<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=official/index.html">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>像素加载动画</title>
+</head>
+<body>
+<p>正在进入官网…<a href="official/index.html">点这里继续</a></p>
+</body>
+</html>
+"""
+
 # ---------------- 步骤 5：官网下载/更新记录页 ----------------
 def step_web(c):
     page = WEBSITE_DIR / "index.html"
@@ -203,8 +218,10 @@ def step_web(c):
     sftp = c.open_sftp()
     ssh_run(c, "mkdir -p %s/official" % SITE_DIR)
     sftp.put(str(page), "%s/official/index.html" % SITE_DIR)
+    with sftp.open("%s/index.html" % SITE_DIR, "w") as f:
+        f.write(ROOT_INDEX_HTML.encode("utf-8"))
     sftp.close()
-    record("web", "PASS", "official/index.html")
+    record("web", "PASS", "official/index.html + 根索引跳转页")
 
 
 # ---------------- 步骤 6：本地提交并推送远端 ----------------
