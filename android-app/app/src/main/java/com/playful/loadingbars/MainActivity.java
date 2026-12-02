@@ -2,11 +2,14 @@ package com.playful.loadingbars;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
@@ -20,6 +23,9 @@ import android.webkit.DownloadListener;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONObject;
@@ -33,7 +39,11 @@ import java.security.MessageDigest;
 
 public class MainActivity extends Activity {
 
+    private static final String PREF_FINAL_NOTICE = "final_notice";
+    private static final String KEY_HIDE_FINAL_NOTICE = "hidden";
+
     private WebView webView;
+    private boolean finalNoticeShown = false;
     private String expectedSha;
     private long expectedSize = -1;
     private long pendingDownloadId = -1;
@@ -49,6 +59,7 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) {
             initWebView();
             webView.restoreState(savedInstanceState);
+            showFinalNotice();
             return;
         }
 
@@ -142,6 +153,64 @@ public class MainActivity extends Activity {
         String page = getIntent().getStringExtra("page");
         String url = page != null ? "file:///android_asset/" + page : "file:///android_asset/index.html";
         webView.loadUrl(url);
+        showFinalNotice();
+    }
+
+    /* ---------- v2.0 项目收尾公告 ---------- */
+
+    private void showFinalNotice() {
+        if (finalNoticeShown || isFinishing()) return;
+        finalNoticeShown = true;
+        final SharedPreferences sp = getSharedPreferences(PREF_FINAL_NOTICE, MODE_PRIVATE);
+        if (sp.getBoolean(KEY_HIDE_FINAL_NOTICE, false)) return;
+
+        float d = getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * d);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, (int) (4 * d), pad, 0);
+
+        TextView msg = new TextView(this);
+        msg.setTextSize(14);
+        msg.setTextColor(0xFF3E463C);
+        msg.setLineSpacing(4 * d, 1.0f);
+        msg.setText("v2.0 是本项目最后一个功能版本，项目至此正式收尾。\n\n"
+                + "五款离线动画、检查更新与安装包完整性校验全部保留；后续仅做必要维护，不再新增功能。\n\n"
+                + "感谢一路使用。");
+        box.addView(msg);
+
+        final CheckBox cb = new CheckBox(this);
+        cb.setText("不再提示");
+        cb.setTextSize(12);
+        cb.setTextColor(0xFF63695D);
+        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cbLp.topMargin = (int) (10 * d);
+        box.addView(cb, cbLp);
+
+        new AlertDialog.Builder(this)
+                .setTitle("项目收尾公告")
+                .setView(box)
+                .setPositiveButton("我知道了", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (cb.isChecked()) {
+                            sp.edit().putBoolean(KEY_HIDE_FINAL_NOTICE, true).apply();
+                        }
+                    }
+                })
+                .setNegativeButton("查看关于", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (webView != null) {
+                            webView.evaluateJavascript(
+                                    "(function(){var t=document.querySelector('.tab[data-view=\"about\"]');"
+                                            + "if(t)t.click();window.scrollTo(0,0);})()", null);
+                        }
+                    }
+                })
+                .show();
     }
 
     /* ---------- 更新包完整性校验 ---------- */
