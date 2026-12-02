@@ -85,6 +85,21 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 injectAppInfo();
             }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                        return true;
+                    } catch (Exception e) {
+                        return false;
+                    }
+                }
+                return false;
+            }
         });
         webView.setBackgroundColor(0xFF_EE_E8_DD);
         webView.setDownloadListener(new DownloadListener() {
