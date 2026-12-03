@@ -32,9 +32,10 @@ APP_DISPLAY_NAME = "像素加载动画"
 PKG = "com.playful.loadingbars"
 APP_NO = 12
 REPO = "180lisilence/playful-loading-bars"
-HOST = "206.187.214.190"
+HOST = "59.110.105.227"
 BASE_URL = "https://lizyi.asia/loadingbars"
 SSH_USER = "root"
+SSH_KEY = os.environ.get("MARKET_KEY", r"C:\Users\Administrator\.ssh\yun.pem")
 SITE_DIR = "/www/wwwroot/loadingbars"
 INBOX_DIR = "/www/wwwroot/updater/inbox"
 TOKEN_ENV = r"E:\workaddress\github-token.env"
@@ -136,7 +137,7 @@ def ssh_connect():
     import paramiko
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(HOST, 22, SSH_USER, load_ssh_pwd_cached(), timeout=20)
+    c.connect(HOST, 22, SSH_USER, key_filename=SSH_KEY, timeout=20)
     return c
 
 
