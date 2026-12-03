@@ -9,12 +9,16 @@ import sys
 import time
 import paramiko
 
+from _secrets import load_ssh_pwd
+
+HOST = "206.187.214.190"
+SSH_USER = "root"
 CONF = "/www/server/panel/vhost/nginx/blog2.1.conf"
 APPLY = "--apply" in sys.argv
 
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect("206.187.214.190", 22, "root", "LIli186137lc", timeout=20)
+c.connect(HOST, 22, SSH_USER, load_ssh_pwd(), timeout=20)
 sftp = c.open_sftp()
 
 with sftp.open(CONF, "r") as f:

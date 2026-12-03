@@ -10,5 +10,13 @@
     "Removed the two status text lines beneath the loader; loader and worker animation are preserved."
   ],
   "external_asset_dependencies": [],
-  "source_license": "Licensed by the original author; permission granted to include and distribute with this app."
+  "source_license": "Licensed by the original author; permission granted to include and distribute with this app.",
+  "license_granted": true,
+  "license_scope": [
+    "允许将该作品收录进本仓库，并随安卓应用一并分发",
+    "保留原作者来源署名，整理版不得标注为本仓库原创",
+    "保留原作加载条、工人动画、交互、音效与结局机制",
+    "仅可做页面标题、返回按钮、状态提示文字等整理性改动"
+  ],
+  "license_evidence": "授权沟通凭证由本地安全保管，不入库、不写进公开文档；条目与范围以本文件和 THIRD_PARTY_NOTICES.md 为准"
 }

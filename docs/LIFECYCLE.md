@@ -157,10 +157,11 @@
 
 ### 4.5 已知安全债与待改进
 
-- `tools/release.py` 内存在服务器口令明文，属本地保管；若仓库转为公开或共享，应改为从环境变量 / 本地未入库文件读取。
-- WebView 开启了文件访问相关开关，当前仅加载本地 assets，未加载不可信远程 HTML；后续若接入远程页面需收紧。
-- release `minifyEnabled false`，未做代码混淆与资源压缩。
-- 签名方案仅 v2；如需覆盖更低系统或更强校验，可评估补 v1/v3。
+- ~~`tools/release.py` 内存在服务器口令明文~~（已完成 S-1）：SSH 口令改由环境变量 `RELEASE_SSH_PWD` 或未入库 `tools/release.local.env` 读取，共享读取在 `tools/_secrets.py`；源码无明文。
+- WebView 开启了文件访问相关开关，当前仅加载本地 assets，未加载不可信远程 HTML；后续若接入远程页面需收紧（S-5，条件项）。
+- ~~release `minifyEnabled false`，未做代码混淆与资源压缩~~（已完成 S-3）：release 已开 `minifyEnabled true` + `shrinkResources true`，规则见 `app/proguard-rules.pro`。
+- ~~签名方案仅 v2~~（已完成 S-4）：v2、v3 签名启用；v1 在 minSdk 24 下被 AGP 默认关闭（仅兼容 API <24，对本工程无增量）。
+- 其余运维 / 安全待办的状态台账见 `docs/ops-backlog.md`，发版前静态检查见 `docs/pre-release-checklist.md`。
 
 ---
 
@@ -279,9 +280,9 @@
 
 项目已于 2.0 收尾，以下事项不再合并为新功能版本；如确需处理，按缺陷或运维事件单独评估。
 
-1. 设备释放后补齐 TT-1～TT-6 实测，缺陷修复后按维护版本单独发。
-2. 落地站点/市场数据定期备份，核实域名注册商与到期日，完成 keystore 异地副本。
-3. 评估补 v1/v3 签名、release 混淆压缩、WebView 文件访问收紧。
+1. 设备释放后补齐 TT-1～TT-6 实测，缺陷修复后按维护版本单独发（模板见 `docs/device-test-template.md`）。
+2. 站点/市场定期备份脚本已备（`tools/backup_site.py`）；域名注册商与到期日核实、keystore 异地副本、市场公共配置共用核实、证书续期方式仍待执行，明细见 `docs/ops-backlog.md`。
+3. release 混淆压缩、v2/v3 签名已完成；WebView 文件访问收紧为条件项，接入远程页面前再处理。
 4. 隐私页版本标注已随 2.0 更新为「适用版本 2.0」。
 
 ---

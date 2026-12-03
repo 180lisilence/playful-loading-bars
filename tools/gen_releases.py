@@ -6,12 +6,18 @@
   不进入 items，只累加 archiveCount；
 - 有真实说明的版本进入 items，正文压缩空白并截断；
 - archiveLatest 取归档列表中最新的一个 tag。
+
+凭证位置（迁移必看）：
+- GitHub Token 放在服务器 /root/.gh_token，文件内容仅为 token 字符串，权限 600，不入库、不写文档。
+- 换机/重建服务器时，必须先把该 token 还原到同路径（或改 TOKEN_PATH 指向新位置），
+  否则本脚本拉取 Releases 会 401。本地保管位置见 SERVER_DISASTER_RECOVERY.md 第 3 章。
 """
 import json
 import urllib.request
 
 REPO = "180lisilence/playful-loading-bars"
-TOKEN = open("/root/.gh_token").read().strip()
+TOKEN_PATH = "/root/.gh_token"
+TOKEN = open(TOKEN_PATH).read().strip()
 OUT = "/www/wwwroot/loadingbars/releases.json"
 TPL_MARKS = ("包名：", "签名：", "提交号：")
 

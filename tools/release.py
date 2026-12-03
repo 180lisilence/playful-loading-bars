@@ -22,7 +22,11 @@ import urllib.request
 import urllib.error
 from pathlib import Path
 
-# ---------------- 固定配置 ----------------
+from _secrets import load_ssh_pwd
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# ---------------- 固定配置（非敏感） ----------------
 APP_NAME = "PlayfulLoadingBars"
 APP_DISPLAY_NAME = "像素加载动画"
 PKG = "com.playful.loadingbars"
@@ -31,12 +35,10 @@ REPO = "180lisilence/playful-loading-bars"
 HOST = "206.187.214.190"
 BASE_URL = "https://lizyi.asia/loadingbars"
 SSH_USER = "root"
-SSH_PWD = "LIli186137lc"
 SITE_DIR = "/www/wwwroot/loadingbars"
 INBOX_DIR = "/www/wwwroot/updater/inbox"
 TOKEN_ENV = r"E:\workaddress\github-token.env"
 
-ROOT = Path(__file__).resolve().parent.parent
 ANDROID_DIR = ROOT / "android-app"
 APP_GRADLE = ANDROID_DIR / "app" / "build.gradle"
 DIST_DIR = ROOT / "dist"
@@ -45,6 +47,7 @@ GEN_RELEASES = ROOT / "tools" / "gen_releases.py"
 
 REPORT = []
 TOKEN_CACHE = ""
+SSH_PWD_CACHE = ""
 
 
 def log(msg):
@@ -73,6 +76,13 @@ def load_token():
     if not vals.get("GITHUB_TOKEN"):
         sys.exit("未在 %s 读到 GITHUB_TOKEN" % TOKEN_ENV)
     return vals["GITHUB_TOKEN"]
+
+
+def load_ssh_pwd_cached():
+    global SSH_PWD_CACHE
+    if not SSH_PWD_CACHE:
+        SSH_PWD_CACHE = load_ssh_pwd()
+    return SSH_PWD_CACHE
 
 
 # ---------------- 步骤 1：写版本号 ----------------
@@ -126,7 +136,7 @@ def ssh_connect():
     import paramiko
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(HOST, 22, SSH_USER, SSH_PWD, timeout=20)
+    c.connect(HOST, 22, SSH_USER, load_ssh_pwd_cached(), timeout=20)
     return c
 
 
