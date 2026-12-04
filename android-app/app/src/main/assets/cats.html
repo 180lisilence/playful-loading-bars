@@ -403,9 +403,23 @@ if(!CanvasRenderingContext2D.prototype.roundRect){
   }
   function hotspot(e,id,x,y,w,h,kind='prop') {if(e)e.actors.push({id,x,y,w,h,kind});}
   function progressStory(theme) {
-    return {theme,p:0,raw:0,phase:'work',age:0,clock:0,event:-1,events:0,nudges:0,idle:0,done:0};
+    return {theme,p:0,raw:0,phase:'work',age:0,clock:0,event:-1,events:0,nudges:0,idle:0,done:0,boost:0,lastBoost:-1};
   }
   const STOPS={space:.97,forest:.95,cats:.98,ocean:.96,desert:.96};
+  // Playful tap boost: an in-progress tap nudges the bar a little further.
+  // Cooldown keeps rapid tapping from filling the bar instantly; the boost
+  // only applies during the automatic 'work' phase and never overrides the
+  // incident / stuck / resolve pacing.
+  const BOOST_ACTOR=.011, BOOST_BAR=.007, BOOST_COOLDOWN=.25;
+  function boostStory(s, amount, now=0) {
+    if(s.phase!=='work')return false;
+    if(now-s.lastBoost<BOOST_COOLDOWN)return false;
+    const stop=STOPS[s.theme];
+    s.raw=Math.min(stop, s.raw+amount);
+    s.p=Math.floor((s.raw+1e-6)*100)/100;
+    s.lastBoost=now;s.boost=(s.boost||0)+amount;
+    return true;
+  }
   function nudgeStory(s) {
     if(s.phase!=='stuck')return false;
     s.nudges++;s.idle=0;
@@ -1395,6 +1409,10 @@ if(!CanvasRenderingContext2D.prototype.roundRect){
       sound.play('click',{id:'bar',pan:clamp(q.x/W*2-1,-1,1)});
       e.velocity.lift-=45;e.velocity.press+=.35;
       e.ripples.push({x:q.x,y:q.y,age:0});
+      if(!external){
+        const gained=boostStory(e.story,o?BOOST_ACTOR:BOOST_BAR,state.time);
+        canvas.dataset.boost=gained?'on':'cooldown';
+      }else canvas.dataset.boost='external';
       if(o){jump(o.id);canvas.dataset.lastInteraction=o.kind==='prop'?'prop:'+o.id:'jump:'+o.id;}
       else canvas.dataset.lastInteraction='bar-shake';
       if(nudgeStory(e.story)){
@@ -1494,7 +1512,8 @@ if(!CanvasRenderingContext2D.prototype.roundRect){
     return {reset,destroy(){cancelAnimationFrame(raf);observer.disconnect();sound.destroy();removeEventListener('keydown',onKey);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',release);canvas.removeEventListener('pointercancel',release);canvas.removeEventListener('pointerleave',leave);}};
   }
-  const api={W,H,THEMES,renderFrame,mount,progressStory,advanceStory,nudgeStory,createSpaceCrew,advanceSpaceCrew,spaceDeliveryX,
+  const api={W,H,THEMES,STOPS,renderFrame,mount,progressStory,advanceStory,nudgeStory,boostStory,
+    BOOST_ACTOR,BOOST_BAR,BOOST_COOLDOWN,createSpaceCrew,advanceSpaceCrew,spaceDeliveryX,
     createForestGrove,advanceForestGrove,forestFrontX,forestGrowth,FOREST_TREES,
     createCatHouse,advanceCatHouse,catFrontX,catDeliveryX,furnitureRevealRows,layerFurniture,spaceSkyState,createAudioTracker,syncThemeAudio};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ThemedProgress=api;
