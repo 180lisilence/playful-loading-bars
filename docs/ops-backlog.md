@@ -35,6 +35,8 @@
 
 2.1.1/code10：修复 B-1，隐私页版本号改为读取 `window.__APP_INFO__` 动态显示（兜底「版本暂无」），不再随版本陈旧；静态检查 5/5、七份 Node 校验全绿，主源与双镜像哈希一致。真机 NTN-AN20 覆盖安装 code10/2.1.1 后复核：隐私页显示「适用版本：v2.1.1 ｜ 更新日期：2026-12-04」，动态注入生效，crash buffer 无 FATAL、进程存活；截图 `dist/shots/real-2.1.1-privacy2.png`。
 
+2.1.2/code11：修复 OCEAN 深海巡航小鱼头尾镜像——`oceanFish` 朝右(dir=1)时尾鳍与眼睛左右分支写反，对调后鱼群尾鳍在左、头眼在右，随前进方向朝右游动；潜艇尾桨在左、观察窗在右，朝向本就正确未改。静态检查 5/5、七份 Node 校验全绿，主源与双镜像哈希 MATCH。真机 NTN-AN20 安装 code11/2.1.2 复核：11% 与 71% 两帧鱼群均尾左头右朝右，crash 无 FATAL、进程存活；截图 `dist/shots/real-2.1.2-ocean2.png`、`ocean3.png`、`ocean-fish-zoom.png`、`ocean-fish-zoom2.png`。
+
 仍未闭环（未执行，不得判通过）：
 
 | 编号 | 事项 | 阻塞条件 | 下一步 |
