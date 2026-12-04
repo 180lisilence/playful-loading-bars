@@ -4,7 +4,7 @@
 (() => {
   const DP = window.DownloadProgress;
   const TP = window.ThemedProgress;
-  const THEMES = ['space', 'forest', 'cats'];
+  const THEMES = ['space', 'forest', 'cats', 'ocean', 'desert'];
   const MAX_ROWS = 4;
   const DEFAULT_SETTINGS = { theme: 'auto', sound: true };
   const DEMO = new URLSearchParams(location.search).get('demo') === '1';

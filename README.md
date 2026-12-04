@@ -2,7 +2,7 @@
 
 > **项目状态：已收尾（2026-12-02）**。v2.0（versionCode 5）为最后一个功能版本，进入应用时会展示收尾公告；现有功能保持可用，后续仅做必要维护，不再新增功能。
 
-太空补给站、森林生长、猫咪搬家、山间铁路四个自制主题，以及一个提供创作灵感的第三方盖房子参考。动画使用 Canvas 2D，音效由 Web Audio 在浏览器中实时合成；每份演示 HTML 都可以独立、离线打开。
+太空补给站、森林生长、猫咪搬家、山间铁路、深海巡航、沙漠驼队六个自制主题，以及一个提供创作灵感的第三方盖房子参考。动画使用 Canvas 2D，音效由 Web Audio 在浏览器中实时合成；每份演示 HTML 都可以独立、离线打开。
 
 ![三个自制主题预览](assets/overview.png)
 
@@ -11,6 +11,8 @@
 | 太空补给站 | 宇航员搬运补给、电池充能，天空有流星和卫星，完成后火箭升空。 | [space-station.html](demos/space-station.html) |
 | 森林生长 | 精灵沿进度前沿浇水，树木、动物逐渐出现，完成时整片森林盛放。 | [forest-growth.html](demos/forest-growth.html) |
 | 猫咪搬家 | 多只猫咪往返搬箱子，送到当前进度处放下，家具按原尺寸逐层出现。 | [cat-moving.html](demos/cat-moving.html) |
+| 深海巡航 | 潜艇随进度前沿下潜巡航，气泡上浮、鱼群随行，完成后鱼群掠过。 | [ocean.html](demos/ocean.html) |
+| 沙漠驼队 | 骆驼沿沙脊走向绿洲，飞鸟掠过，抵达后棕榈成荫。 | [desert.html](demos/desert.html) |
 | 山间铁路 · 云岭邮路 | 工人沿石桥铺轨，邮车从清晨驶入夜色，到站交信、放星灯。 | [完整 HTML](mountain-railway/index.html) · [六步提示词](mountain-railway/prompts.txt) · [分步源码](mountain-railway/) |
 | 盖房子参考（第三方作品） | 小工人搬砖施工、点击互动和程序合成音效。保留原作品的加载与结局机制。 | [construction-reference.html](demos/construction-reference.html) |
 
@@ -26,7 +28,7 @@ GitHub 打开 `.html` 文件时通常显示源码，不能直接操作里面的�
 
 无需安装依赖、启动服务器或联网下载素材。建议使用 Chrome、Edge 或 Safari 等现代浏览器。
 
-[三个自制主题总览](demos/themes-overview.html) 可以在同一页面比较太空、森林和猫咪三款。根目录 `index.html` 是下载后全部五款动画的预览入口。
+[五个同源主题总览](demos/themes-overview.html) 可以在同一页面比较太空、森林、猫咪、深海和沙漠五款。根目录 `index.html` 是下载后全部七款动画的预览入口。
 
 ## 太空、森林和猫咪的交互和声音
 
@@ -56,12 +58,12 @@ GitHub 打开 `.html` 文件时通常显示源码，不能直接操作里面的�
 ## 源码和重建
 
 ```text
-index.html                         本地五款预览入口
+index.html                         本地七款预览入口
 demos/                             可独立打开的完整 HTML
 mountain-railway/                    铁路完整版、六步提示词、分步 HTML 和可编辑源码
 extension/                         MV3 下载进度扩展（engine/ 由 src/ 生成）
-src/progress-themes.js             三主题绘图、人物运动与故事状态
-src/theme-audio.js                 三主题 Web Audio 音效
+src/progress-themes.js             五主题绘图、人物运动与故事状态
+src/theme-audio.js                 五主题 Web Audio 音效
 src/verify-*.cjs                   无外部依赖的 Node.js 验证脚本
 scripts/build.py                   从公共源码重建自制主题 HTML
 scripts/build_extension.py         同步引擎到扩展并打包 dist/*.zip
@@ -73,7 +75,7 @@ reference/construction/source-info.json
 assets/                           预览图片
 ```
 
-在仓库根目录运行以下命令，重新生成三款自制主题和总览页：
+在仓库根目录运行以下命令，重新生成五款同源自制主题和总览页：
 
 ```sh
 python3 scripts/build.py

@@ -9,6 +9,8 @@ body{
 body.theme-space{background:#0d1727;color:#d8e7e6}
 body.theme-forest{background:#e6ebe0;color:#3d4a38}
 body.theme-cats{background:#eee2d8;color:#5a4536}
+body.theme-ocean{background:#0e3a52;color:#cfe9ec}
+body.theme-desert{background:#c98f52;color:#4a331c}
 
 .bar{display:flex;align-items:center;gap:8px;min-height:22px}
 .label{

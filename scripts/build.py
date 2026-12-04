@@ -12,6 +12,8 @@ themes = {
     'space': ('太空补给站', '#0d1727'),
     'forest': ('森林生长', '#e6ebe0'),
     'cats': ('猫咪搬家', '#eee2d8'),
+    'ocean': ('深海巡航', '#0e3a52'),
+    'desert': ('沙漠驼队', '#c98f52'),
 }
 
 def build(title, selected, background, overview=False):
@@ -46,11 +48,11 @@ document.querySelectorAll('canvas[data-theme]').forEach(canvas=>ThemedProgress.m
 
 OUTPUT = ROOT / 'demos'
 OUTPUT.mkdir(exist_ok=True)
-filenames = {'space': 'space-station.html', 'forest': 'forest-growth.html', 'cats': 'cat-moving.html'}
+filenames = {'space': 'space-station.html', 'forest': 'forest-growth.html', 'cats': 'cat-moving.html', 'ocean': 'ocean.html', 'desert': 'desert.html'}
 for key, (title, background) in themes.items():
     path = OUTPUT / filenames[key]
     path.write_text(build(title, [key], background), encoding='utf-8')
     print(path.relative_to(ROOT))
 path = OUTPUT / 'themes-overview.html'
-path.write_text(build('三个主题一起预览', list(themes), '#eae6de', True), encoding='utf-8')
+path.write_text(build('同源主题一起预览', list(themes), '#eae6de', True), encoding='utf-8')
 print(path.relative_to(ROOT))

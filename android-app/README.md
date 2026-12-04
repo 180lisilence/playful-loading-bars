@@ -1,6 +1,6 @@
 # 像素加载动画 · Android 壳
 
-WebView 本地壳 App，内嵌仓库里的五款离线像素加载动画，竖屏运行，无需联网、无第三方依赖。
+WebView 本地壳 App，内嵌仓库里的七款离线像素加载动画，竖屏运行，无需联网、无第三方依赖。
 
 ## 内置动画（assets/）
 
@@ -12,6 +12,8 @@ WebView 本地壳 App，内嵌仓库里的五款离线像素加载动画，竖�
 | cats.html | 猫咪搬家 |
 | railway.html | 山间铁路 · 云岭邮路 |
 | construction.html | 盖房子参考（第三方整理版） |
+| ocean.html | 深海巡航 |
+| desert.html | 沙漠驼队 |
 
 ## 工程
 
@@ -19,7 +21,7 @@ WebView 本地壳 App，内嵌仓库里的五款离线像素加载动画，竖�
 - minSdk 24 / targetSdk 35 / compileSdk 35
 - 纯 Java + 系统 WebView，未引入 AndroidX 或第三方库
 - 竖屏锁定；系统返回键在动画页回退到入口页
-- 三款同源主题在 `</head>` 内注入了 `roundRect` polyfill，兼容 Chrome 92 及以下内核
+- 五款同源主题在 `</head>` 内注入了 `roundRect` polyfill，兼容 Chrome 92 及以下内核
 
 ## 构建
 

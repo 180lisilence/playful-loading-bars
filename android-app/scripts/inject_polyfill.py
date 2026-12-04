@@ -4,7 +4,7 @@ import os
 import re
 
 ASSETS = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "assets")
-TARGETS = ["space.html", "forest.html", "cats.html"]
+TARGETS = ["space.html", "forest.html", "cats.html", "ocean.html", "desert.html"]
 MARK = "/* roundRect-polyfill */"
 
 POLYFILL = """<script>

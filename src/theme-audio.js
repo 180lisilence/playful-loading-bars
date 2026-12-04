@@ -132,6 +132,8 @@
     if(name==='jump'){
       if(theme==='space'){T(370,.16,.075,'triangle',0,960);N(.08,2200,.026,'bandpass');}
       else if(theme==='forest'){T(500,.15,.065,'sine',0,1080);T(1000,.12,.018,'sine',.02,1600);}
+      else if(theme==='ocean'){T(430,.15,.07,'triangle',0,860);N(.07,1900,.03,'bandpass');}
+      else if(theme==='desert'){T(380,.15,.065,'triangle',0,720);N(.05,600,.04,'lowpass',0,'brown');}
       else{T(360,.12,.065,'triangle',0,780);N(.035,650,.04,'lowpass',0,'brown');}return;
     }
     if(name==='land'){
@@ -149,10 +151,10 @@
       else{N(.13,1250,.12,'bandpass');T(145,.085,.05,'sine',0,90);N(.045,2200,.035,'highpass',.045);}return;
     }
     if(name==='click'){
-      T(theme==='space'?170:theme==='forest'?270:210,.08,.08,theme==='space'?'triangle':'sine',0,95);
+      T(theme==='space'?170:theme==='forest'?270:theme==='ocean'?200:theme==='desert'?220:210,.08,.08,theme==='space'?'triangle':'sine',0,95);
       N(.045,theme==='space'?1100:700,.065,'lowpass',0,'brown');return;
     }
-    if(name==='release'){T(theme==='space'?160:210,.095,.04,'sine',0,theme==='space'?300:350);return;}
+    if(name==='release'){T(theme==='space'?160:theme==='ocean'?190:theme==='desert'?200:210,.095,.04,'sine',0,theme==='space'?300:theme==='ocean'?330:350);return;}
     if(name==='charge'){T(760+variant*34,.11,.055,'sine',0,1110+variant*35);T(1540+variant*40,.085,.013,'sine',.025);return;}
     if(name==='meteor'){N(.27,3300,.045,'bandpass');T(1640,.25,.022,'sine',0,680);return;}
     if(name==='bird'){
@@ -166,17 +168,21 @@
     if(name==='incident'){
       if(theme==='space'){T(760,.13,.04,'triangle',0,490);N(.14,2200,.055,'bandpass',.06);}
       else if(theme==='forest'){N(.28,1050,.065,'bandpass',0,'brown');T(920,.12,.023,'sine',.07,520);}
+      else if(theme==='ocean'){N(.18,1500,.06,'bandpass');T(620,.14,.03,'sine',.05,360);}
+      else if(theme==='desert'){N(.2,900,.05,'lowpass',0,'brown');T(520,.13,.028,'sine',.05,300);}
       else{N(.14,1700,.07,'bandpass');T(300,.15,.035,'triangle',.035,190);}return;
     }
     if(name==='resolve'){
       if(theme==='space'){[480,640,850].forEach((f,i)=>T(f,.12,.045,'sine',i*.075));N(.1,2100,.04,'bandpass',.13);}
       else if(theme==='forest'){[587,784,1174].forEach((f,i)=>T(f,.24,.035,'sine',i*.09));}
+      else if(theme==='ocean'){[392,523,659].forEach((f,i)=>T(f,.18,.04,'sine',i*.08));}
+      else if(theme==='desert'){[330,440,554].forEach((f,i)=>T(f,.2,.038,'sine',i*.08));}
       else{N(.13,1250,.075,'bandpass');T(440,.16,.035,'triangle',.06,660);}return;
     }
     if(name==='launch'){N(.65,750,.15,'lowpass',0,'brown');T(66,.6,.075,'sine',0,115);return;}
     if(name==='bloom'){[784,988,1174,1568].forEach((f,i)=>T(f,.45,.035,'sine',i*.065));return;}
     if(name==='complete'){
-      const notes=theme==='space'?[523.25,659.25,783.99,1046.5]:theme==='forest'?[587.33,783.99,987.77,1174.66]:[440,554.37,659.25,880];
+      const notes=theme==='space'?[523.25,659.25,783.99,1046.5]:theme==='forest'?[587.33,783.99,987.77,1174.66]:theme==='ocean'?[392,493.88,587.33,783.99]:theme==='desert'?[349.23,440,523.25,659.25]:[440,554.37,659.25,880];
       notes.forEach((f,i)=>{T(f,theme==='forest'?.63:.48,.08,theme==='cats'?'triangle':'sine',i*.09);if(theme==='space')T(f*2,.25,.013,'sine',i*.09);});
       if(theme==='cats')meow(ch,l*.6,pan,.9);return;
     }
@@ -197,6 +203,8 @@
     if(name==='ambience'){
       if(ch.theme==='space'){layer('brown',260,.055);layer('tone',58,.016);}
       else if(ch.theme==='forest')layer('brown',1150,.07,'lowpass',.21);
+      else if(ch.theme==='ocean'){layer('brown',320,.05);layer('white',1300,.02,'bandpass',.3);layer('tone',60,.014);}
+      else if(ch.theme==='desert'){layer('brown',480,.04,'lowpass',.5);layer('tone',55,.012);}
       else layer('brown',290,.023,'lowpass',.16);
     }else if(name==='water')layer('white',1900,.065,'bandpass',5.4);
     else if(name==='rain'){layer('white',1550,.05,'bandpass',.63);layer('brown',650,.035);}
@@ -211,7 +219,7 @@
     for(const [name,level] of ch.wanted){const loop=ch.loops.get(name)||createLoop(ch,name);ramp(loop.output.gain,level,.08);}
   }
   function create(theme,options={}){
-    if(!['space','forest','cats'].includes(theme))throw new Error('Unknown audio theme: '+theme);
+    if(!['space','forest','cats','ocean','desert'].includes(theme))throw new Error('Unknown audio theme: '+theme);
     clearTimeout(bus.closeTimer);installListeners();
     const ch={id:++bus.sequence,theme,factory:options.contextFactory,context:null,output:null,paused:false,dead:false,
       voices:new Set(),loops:new Map(),wanted:new Map(),last:new Map(),events:0,eventCounts:{},lastEvent:null};

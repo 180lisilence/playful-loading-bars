@@ -13,7 +13,7 @@
   const FORCED_THEME = params.get('theme');
   const DEMO_UNKNOWN_TOTAL = params.get('total') === 'unknown';
   const DEMO_TOTAL = Number(params.get('size')) || 38 * 1024 * 1024;
-  const THEMES = ['space', 'forest', 'cats'];
+  const THEMES = ['space', 'forest', 'cats', 'ocean', 'desert'];
   const DEFAULT_SETTINGS = { theme: 'auto', sound: true, autoOpen: true, minDisplay: 3, closeWhenDone: true, aggregate: false };
   const ENDING_GRACE = 2.2; // seconds of ending animation before the window closes
   const POLL_MS = 300;
