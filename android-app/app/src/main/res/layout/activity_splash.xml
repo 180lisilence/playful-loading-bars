@@ -30,7 +30,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="五款离线像素加载动画"
+            android:text="七款离线像素加载动画"
             android:textColor="@color/paper"
             android:alpha="0.7"
             android:textSize="14sp" />

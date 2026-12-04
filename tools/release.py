@@ -34,6 +34,7 @@ APP_NO = 12
 REPO = "180lisilence/playful-loading-bars"
 HOST = "59.110.105.227"
 BASE_URL = "https://lizyi.asia/loadingbars"
+SITE_BASE = "http://59.110.105.227:8081/loadingbars"
 SSH_USER = "root"
 SSH_KEY = os.environ.get("MARKET_KEY", r"C:\Users\Administrator\.ssh\yun.pem")
 SITE_DIR = "/www/wwwroot/loadingbars"
@@ -290,7 +291,7 @@ def ensure_repo(token):
     if st == 404:
         st, rs = gh("POST", "/user/repos", {
             "name": REPO.split("/")[1], "private": False,
-            "description": "五款离线像素加载动画安卓壳", "auto_init": False}, token)
+            "description": "七款离线像素加载动画安卓壳", "auto_init": False}, token)
         if st not in (200, 201):
             sys.exit("创建仓库失败 %s: %s" % (st, str(rs)[:200]))
         log("已创建远端仓库 %s" % REPO)
@@ -363,9 +364,9 @@ def http_get_json(url):
 
 
 def step_verify(c, apk, ver_name, ver_code, size, sha):
-    # 1 version.json 字段一致
+    # 1 version.json 字段一致（直连 ECS 主源站点目录）
     try:
-        v = http_get_json(BASE_URL + "/version.json")
+        v = http_get_json(SITE_BASE + "/version.json")
         ok = (v["versionCode"] == ver_code and v["versionName"] == ver_name
               and v["sha256"] == sha and v["size"] == size)
         record("verify.version.json", "PASS" if ok else "FAIL",
@@ -375,7 +376,7 @@ def step_verify(c, apk, ver_name, ver_code, size, sha):
 
     # 2 安装包 HEAD 200 且 Content-Length 一致
     try:
-        st, cl, ct = http_head("%s/%s" % (BASE_URL, apk.name))
+        st, cl, ct = http_head("%s/%s" % (SITE_BASE, apk.name))
         ok = st == 200 and str(size) == cl
         record("verify.apk-head", "PASS" if ok else "FAIL",
                "HTTP %s Content-Length=%s 期望=%d" % (st, cl, size))
@@ -384,7 +385,7 @@ def step_verify(c, apk, ver_name, ver_code, size, sha):
 
     # 3 官网页面 text/html
     try:
-        st, cl, ct = http_head(BASE_URL + "/official/index.html")
+        st, cl, ct = http_head(SITE_BASE + "/official/index.html")
         ok = st == 200 and ct and "text/html" in ct
         record("verify.page-html", "PASS" if ok else "FAIL",
                "HTTP %s Content-Type=%s" % (st, ct))
@@ -409,7 +410,7 @@ def step_verify(c, apk, ver_name, ver_code, size, sha):
 
     # 6 releases.json 首条为本版本
     try:
-        rj = http_get_json(BASE_URL + "/releases.json")
+        rj = http_get_json(SITE_BASE + "/releases.json")
         first = (rj.get("items") or [{}])[0].get("tag", "")
         ok = first == ver_name and "archiveCount" in rj
         record("verify.records", "PASS" if ok else "FAIL",

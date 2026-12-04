@@ -44,7 +44,7 @@ adb install -r PlayfulLoadingBars-debug.apk
 
 ## 兼容处理记录
 
-- `roundRect`（Chrome 99+）：`scripts/inject_polyfill.py` 向 space/forest/cats 注入兼容实现。
+- `roundRect`（Chrome 99+）：`scripts/inject_polyfill.py` 向 space/forest/cats/ocean/desert 注入兼容实现。
 - 铁路页 `100svh`：补 `100vh` 回退，避免旧内核识别失败导致布局塌缩。
 - 铁路页两处 `||=` 逻辑空赋值改写为等价 `if` 语句，兼容旧引擎。
 

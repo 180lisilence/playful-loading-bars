@@ -157,7 +157,7 @@ public class MainActivity extends Activity {
         showFinalNotice();
     }
 
-    /* ---------- v2.0 项目收尾公告 ---------- */
+    /* ---------- 首次进入版本说明弹窗 ---------- */
 
     private void showFinalNotice() {
         if (finalNoticeShown || isFinishing()) return;
@@ -176,9 +176,7 @@ public class MainActivity extends Activity {
         msg.setTextSize(14);
         msg.setTextColor(0xFF3E463C);
         msg.setLineSpacing(4 * d, 1.0f);
-        msg.setText("v2.0 是本项目最后一个功能版本，项目至此正式收尾。\n\n"
-                + "五款离线动画、检查更新与安装包完整性校验全部保留；后续仅做必要维护，不再新增功能。\n\n"
-                + "感谢一路使用。");
+        msg.setText("七款离线加载动画、检查更新与安装包完整性校验均已内置；应用保持本地离线运行，后续按需维护更新。");
         box.addView(msg);
 
         final CheckBox cb = new CheckBox(this);
@@ -191,7 +189,7 @@ public class MainActivity extends Activity {
         box.addView(cb, cbLp);
 
         new AlertDialog.Builder(this)
-                .setTitle("项目收尾公告")
+                .setTitle("版本说明")
                 .setView(box)
                 .setPositiveButton("我知道了", new DialogInterface.OnClickListener() {
                     @Override

@@ -22,7 +22,8 @@ function movers(e){return e.spaceCrew?e.spaceCrew.couriers:e.catHouse?e.catHouse
 function walkingActors(e){
   if(e.spaceCrew)return [...e.spaceCrew.couriers,{...e.spaceCrew.engineer,id:'astronaut-engineer'},{...e.spaceCrew.robot,id:'repair-robot'}];
   if(e.forestGrove)return [{...e.forestGrove.gardener,id:'gardener'},...e.forestGrove.residents.filter(b=>!['bird','butterfly'].includes(b.type))];
-  return [...e.catHouse.couriers,e.catHouse.assembler,e.catHouse.inspector,e.catHouse.kitten];
+  if(e.catHouse)return [...e.catHouse.couriers,e.catHouse.assembler,e.catHouse.inspector,e.catHouse.kitten];
+  return [];
 }
 function recorder(){
   const sink={plays:[],loopChanges:[],loops:new Map(),resets:0,paused:false,frame:null,
@@ -44,7 +45,8 @@ function sync(tracker,e,sink,options={}){
 }
 const count=(sink,name)=>sink.plays.filter(event=>event.name===name).length;
 
-for(const theme of ['space','forest','cats']){
+const CREW_THEMES=['space','forest','cats'];
+for(const theme of ['space','forest','cats','ocean','desert']){
   const scene=makeScene(theme),tracker=createAudioTracker(theme),sink=recorder();
   sync(tracker,scene,sink);
   const initial=sink.plays.length;
@@ -72,11 +74,20 @@ for(const theme of ['space','forest','cats']){
   assert.equal(count(sink,'complete'),1,theme+': completion plays exactly once per cycle');
   assert.equal(count(sink,'incident'),2,theme+': each story incident plays on entry');
   assert.equal(count(sink,'resolve'),1,theme+': resolving cue plays once');
-  assert(count(sink,'step')>0,theme+': moving characters have synchronized steps');
   assert(sink.plays.length<advancedFrames/3,theme+': sound events are bounded instead of firing every frame');
-  for(const event of sink.plays.filter(event=>event.name==='step')){
-    assert(event.frame.walking.size>0,theme+': no footsteps while every character is standing');
-    if(event.opts.id)assert(event.frame.walking.has(event.opts.id),theme+': footsteps belong to a currently walking character');
+  if(CREW_THEMES.includes(theme)){
+    assert(count(sink,'step')>0,theme+': moving characters have synchronized steps');
+    for(const event of sink.plays.filter(event=>event.name==='step')){
+      assert(event.frame.walking.size>0,theme+': no footsteps while every character is standing');
+      if(event.opts.id)assert(event.frame.walking.has(event.opts.id),theme+': footsteps belong to a currently walking character');
+    }
+  }else{
+    // Ocean/desert drive a single programmatic hero with no carrier crew:
+    // no footsteps, cargo pickup or placement cues; only the ambient loop beds in.
+    assert.equal(count(sink,'step'),0,theme+': no crew footstep cues');
+    assert.equal(count(sink,'pickup'),0,theme+': no cargo pickup cues');
+    assert.equal(count(sink,'putdown'),0,theme+': no cargo placement cues');
+    assert(sink.loops.get('ambience')===true,theme+': ambient loop starts');
   }
   if(theme==='space'||theme==='cats'){
     assert(count(sink,'pickup')>0,theme+': cargo pickup cue');
