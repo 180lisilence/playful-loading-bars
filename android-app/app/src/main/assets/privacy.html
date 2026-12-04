@@ -23,7 +23,7 @@ a{color:#71918c}
 <body>
 <main>
 <h1>隐私说明</h1>
-<p class="date">适用版本：2.0.2 ｜ 更新日期：2026-12-04</p>
+<p class="date" id="privacy-version">版本暂无 ｜ 更新日期：2026-12-04</p>
 
 <section>
   <h2>本地运行</h2>
@@ -57,5 +57,18 @@ a{color:#71918c}
 
 <a class="back" href="index.html">返回首页</a>
 </main>
+<script>
+(function () {
+  var el = document.getElementById("privacy-version");
+  function fill() {
+    try {
+      var info = window.__APP_INFO__ || {};
+      if (info.name) el.textContent = "适用版本：v" + info.name + " ｜ 更新日期：2026-12-04";
+    } catch (e) {}
+  }
+  fill();
+  setTimeout(fill, 400);
+})();
+</script>
 </body>
 </html>
