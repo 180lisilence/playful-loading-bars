@@ -39,8 +39,8 @@
 
 | 编号 | 事项 | 阻塞条件 | 下一步 |
 | --- | --- | --- | --- |
-| TT-3 | 下载校验端到端（SHA-256 / 大小比对、不符删包、Android 13+ 接收器标志位） | 当前已是最新版；真机 DNS 不可达更新源 | 构造旧包 / 强制升级路径并接入可联网环境后走完整下载 → 校验 → 安装链路 |
-| TT-4 | 长时帧率、发热、耗电观测 | 模拟器无电池 / 发热指标；真机仅短时 PSS ≈205 MB（Native Heap ≈49.2 MB） | 真机长时运行记录流畅度、机身温度与耗电 |
+| TT-3 | 下载校验端到端（SHA-256 / 大小比对、不符删包、Android 13+ 接收器标志位） | 2026-12-05 真机探测：`59.110.105.227:8081` 直连可达（version.json HTTP 200、apk HEAD 200、分段 GET 206）；但应用 `UPDATE_URL` 写死 `https://lizyi.asia/loadingbars/`，本机 DNS 对该域名解析失败（HTTP 000、remote_ip 空）、443 超时（IP 直连 443 亦 000）；设备已是 code10 无新版触发；设备 API31，覆盖不到 API33 `RECEIVER_NOT_EXPORTED` 分支 | 接入可解析域名 / 443 可达环境；或临时调试包把 `UPDATE_URL` 指向 `http://IP:8081/loadingbars/` 并放行明文流量，先降版本到 code8，再走完整下载 → SHA-256/大小校验 → 安装链路；API33 接收器标志位需 Android 13+ 设备复核 |
+| TT-4 | 长时帧率、发热、耗电观测 | 2.1.1 真机动画列表前台循环 3 分钟采样：PSS 173.9→180.2→180.8→180.9 MB（60s 后趋平，无持续爬升），Native Heap 37.3→38.9 MB，Dalvik Heap 6.6→7.2 MB，电池温度 37.4→37.6℃，采样期无 FATAL、进程存活；模拟器无电池/发热指标 | 数十分钟级流畅度（帧率/掉帧）、机身温度与耗电仍未覆盖；需长时运行 + 电量曲线复核 |
 | TT-5 | 旧 WebView（Chrome ≤92）兼容矩阵 | 现内核为华为 webview 12.0.0.325，非旧内核 | 接入旧内核设备（或降级 WebView）核对 `roundRect`/`||=`/`svh`/`aspect-ratio` 无塌缩 |
 | TT-7 | 点按助推数值手感真机复核 | release 包未开放 JS 调试桥，内部 raw/boost 不可直读；离线 `verify-boost.cjs` 已覆盖冷却/上限/阶段约束 | 具备可调试 WebView（开 setWebContentsDebuggingEnabled 或加调试桥）后，真机核对 work 阶段增量、冷却拦截、stop 上限、停顿/收尾不助推、external 不触发 |
 
