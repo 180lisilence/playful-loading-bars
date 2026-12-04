@@ -1130,8 +1130,8 @@ if(!CanvasRenderingContext2D.prototype.roundRect){
   /* ---------------- Ocean: a submarine cruising toward the surface ---------------- */
   function oceanFish(g,x,y,dir,size,color) {
     oval(g,x,y,size,size*.45,color);
-    poly(g,dir>0?[[x+size-1,y],[x+size+size*.7,y-size*.55],[x+size+size*.7,y+size*.55]]:[[x-size+1,y],[x-size-size*.7,y-size*.55],[x-size-size*.7,y+size*.55]],color);
-    rect(g,x+(dir>0?-size*.5:size*.5),y-1,1,1,'#eaffff');
+    poly(g,dir>0?[[x-size+1,y],[x-size-size*.7,y-size*.55],[x-size-size*.7,y+size*.55]]:[[x+size-1,y],[x+size+size*.7,y-size*.55],[x+size+size*.7,y+size*.55]],color);
+    rect(g,x+(dir>0?size*.5:-size*.5),y-1,1,1,'#eaffff');
   }
   function submarineDraw(g,t,finished) {
     // body
