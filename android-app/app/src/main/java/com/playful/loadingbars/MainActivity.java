@@ -120,17 +120,13 @@ public class MainActivity extends Activity {
                                         String contentDisposition, String mimeType, long contentLength) {
                 if (url == null || !url.toLowerCase().endsWith(".apk")) return;
                 try {
-                    DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                    final DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                     req.setMimeType("application/vnd.android.package-archive");
                     req.setTitle("下载更新安装包");
                     String fname = Uri.parse(url).getLastPathSegment();
                     req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fname);
                     req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                    DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                    if (dm != null) {
-                        pendingDownloadId = dm.enqueue(req);
-                        fetchExpectationsAsync(url);
-                    }
+                    prepareAndEnqueue(url, req);
                 } catch (Exception ignored) {
                 }
             }
@@ -231,36 +227,56 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void fetchExpectationsAsync(final String apkUrl) {
+    /**
+     * 先在子线程拉取 version.json 填好期望值（sha256/size），就绪后再回主线程入队下载，
+     * 消除「下载完成早于期望值返回」导致校验被跳过的竞态；期望值获取失败则不入队。
+     */
+    private void prepareAndEnqueue(final String apkUrl, final DownloadManager.Request req) {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                HttpURLConnection conn = null;
-                try {
-                    int slash = apkUrl.lastIndexOf('/');
-                    String base = slash >= 0 ? apkUrl.substring(0, slash + 1) : apkUrl;
-                    URL u = new URL(base + "version.json");
-                    conn = (HttpURLConnection) u.openConnection();
-                    conn.setConnectTimeout(10000);
-                    conn.setReadTimeout(10000);
-                    InputStream is = conn.getInputStream();
-                    StringBuilder sb = new StringBuilder();
-                    byte[] buf = new byte[4096];
-                    int n;
-                    while ((n = is.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
-                    is.close();
-                    JSONObject j = new JSONObject(sb.toString());
-                    String fname = Uri.parse(apkUrl).getLastPathSegment();
-                    if (fname.equals(j.optString("apk"))) {
-                        expectedSha = j.optString("sha256", "");
-                        expectedSize = j.optLong("size", -1);
+                fetchExpectations(apkUrl);
+                final boolean ready = expectedSha != null && !expectedSha.isEmpty();
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!ready) {
+                            Toast.makeText(MainActivity.this, "更新校验信息获取失败，未下载", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                        if (dm != null) pendingDownloadId = dm.enqueue(req);
                     }
-                } catch (Exception ignored) {
-                } finally {
-                    if (conn != null) conn.disconnect();
-                }
+                });
             }
         }).start();
+    }
+
+    private void fetchExpectations(final String apkUrl) {
+        HttpURLConnection conn = null;
+        try {
+            int slash = apkUrl.lastIndexOf('/');
+            String base = slash >= 0 ? apkUrl.substring(0, slash + 1) : apkUrl;
+            URL u = new URL(base + "version.json");
+            conn = (HttpURLConnection) u.openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(10000);
+            InputStream is = conn.getInputStream();
+            StringBuilder sb = new StringBuilder();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
+            is.close();
+            JSONObject j = new JSONObject(sb.toString());
+            String fname = Uri.parse(apkUrl).getLastPathSegment();
+            if (fname.equals(j.optString("apk"))) {
+                expectedSha = j.optString("sha256", "");
+                expectedSize = j.optLong("size", -1);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     private void verifyDownload(long id) {
@@ -274,7 +290,13 @@ public class MainActivity extends Activity {
             String path = c.getString(c.getColumnIndex(DownloadManager.COLUMN_LOCAL_FILENAME));
             if (path == null) return;
             File f = new File(path);
-            if (expectedSha == null || expectedSha.isEmpty()) return; // 无期望值，放行
+            if (expectedSha == null || expectedSha.isEmpty()) {
+                // 无期望值不放行：删除安装包并提示，避免跳过完整性校验
+                dm.remove(id);
+                if (f.exists()) f.delete();
+                Toast.makeText(this, "校验信息缺失，安装包已删除", Toast.LENGTH_LONG).show();
+                return;
+            }
             String actual = sha256File(f);
             boolean ok = actual != null && actual.equalsIgnoreCase(expectedSha);
             if (expectedSize > 0 && f.length() != expectedSize) ok = false;
