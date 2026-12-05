@@ -84,7 +84,8 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
-        settings.setAllowContentAccess(true);
+        // 本地页无 content:// 资源需求，关闭 Content Provider 访问面
+        settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setSupportZoom(false);
@@ -123,7 +124,7 @@ public class MainActivity extends Activity {
                     final DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                     req.setMimeType("application/vnd.android.package-archive");
                     req.setTitle("下载更新安装包");
-                    String fname = Uri.parse(url).getLastPathSegment();
+                    String fname = sanitizeDownloadName(Uri.parse(url).getLastPathSegment());
                     req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fname);
                     req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                     prepareAndEnqueue(url, req);
@@ -148,7 +149,7 @@ public class MainActivity extends Activity {
         initWebView();
         setContentView(webView);
         String page = getIntent().getStringExtra("page");
-        String url = page != null ? "file:///android_asset/" + page : "file:///android_asset/index.html";
+        String url = "file:///android_asset/" + (isSafeAssetPage(page) ? page : "index.html");
         webView.loadUrl(url);
         showFinalNotice();
     }
@@ -308,6 +309,21 @@ public class MainActivity extends Activity {
         } finally {
             c.close();
         }
+    }
+
+    /** 仅允许已知本地 asset 页（字母数字/下划线/短横线 + .html），拒绝目录穿越与绝对路径。 */
+    private static boolean isSafeAssetPage(String page) {
+        if (page == null || page.isEmpty()) return false;
+        if (page.contains("..") || page.contains("/") || page.contains("\\") || page.contains(":")) return false;
+        return page.matches("[A-Za-z0-9_-]+\\.html");
+    }
+
+    /** 净化下载文件名：剔除路径分隔符与空字节，异常时回退通用名。 */
+    private static String sanitizeDownloadName(String name) {
+        if (name == null) return "update.apk";
+        name = name.replaceAll("[\\\\/\\x00]", "_");
+        if (name.equals(".") || name.equals("..") || name.isEmpty()) return "update.apk";
+        return name;
     }
 
     private static String sha256File(File f) {
