@@ -10,9 +10,9 @@ import time
 import paramiko
 
 from _secrets import load_ssh_pwd
+from _config import LEGACY_HOST, SSH_USER
 
-HOST = "206.187.214.190"
-SSH_USER = "root"
+HOST = LEGACY_HOST
 CONF = "/www/server/panel/vhost/nginx/blog2.1.conf"
 APPLY = "--apply" in sys.argv
 

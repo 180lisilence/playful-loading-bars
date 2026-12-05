@@ -145,7 +145,8 @@ fetch('../version.json', {cache:'no-store'})
 /* 更新记录：数据驱动，只展示有真实更新说明的版本，归档版本折叠成一行 */
 (function () {
   var list = document.getElementById('cl-list');
-  var API = 'https://api.github.com/repos/180lisilence/playful-loading-bars/releases?per_page=30';
+  var REPO = '180lisilence/playful-loading-bars';
+  var API = 'https://api.github.com/repos/' + REPO + '/releases?per_page=30';
   var TPL = ['包名：', '签名：', '提交号'];
 
   function row(tag, text) {

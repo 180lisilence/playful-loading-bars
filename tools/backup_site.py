@@ -20,14 +20,12 @@ import time
 from pathlib import Path
 
 from _secrets import load_ssh_pwd
+from _config import LEGACY_HOST, SSH_USER, SITE_DIR, UPDATER_DIR, PKG, APP_NO
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKUP_DIR = ROOT / "backups"
-HOST = "206.187.214.190"
-SSH_USER = "root"
-SITE_DIR = "/www/wwwroot/loadingbars"
-UPDATER_DIR = "/www/wwwroot/updater"
-PKG_PREFIX = "12_com.playful.loadingbars"
+HOST = LEGACY_HOST
+PKG_PREFIX = "%d_%s" % (APP_NO, PKG)
 
 REMOTE_TAR = "/tmp/lb-backup-{ts}.tar.gz"
 

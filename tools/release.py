@@ -23,23 +23,19 @@ import urllib.error
 from pathlib import Path
 
 from _secrets import load_ssh_pwd
+from _config import (
+    APP_NAME, APP_DISPLAY_NAME, PKG, APP_NO, REPO,
+    PRIMARY_HOST, SITE_BASE, SSH_USER,
+    SITE_DIR, UPDATER_DIR, INBOX_DIR,
+    DEFAULT_SSH_KEY, DEFAULT_TOKEN_ENV,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# ---------------- 固定配置（非敏感） ----------------
-APP_NAME = "PlayfulLoadingBars"
-APP_DISPLAY_NAME = "像素加载动画"
-PKG = "com.playful.loadingbars"
-APP_NO = 12
-REPO = "180lisilence/playful-loading-bars"
-HOST = "59.110.105.227"
-BASE_URL = "https://lizyi.asia/loadingbars"
-SITE_BASE = "http://59.110.105.227:8081/loadingbars"
-SSH_USER = "root"
-SSH_KEY = os.environ.get("MARKET_KEY", r"C:\Users\Administrator\.ssh\yun.pem")
-SITE_DIR = "/www/wwwroot/loadingbars"
-INBOX_DIR = "/www/wwwroot/updater/inbox"
-TOKEN_ENV = r"E:\workaddress\github-token.env"
+# ---------------- 固定配置（非敏感，集中来源见 _config.py） ----------------
+HOST = PRIMARY_HOST
+SSH_KEY = os.environ.get("MARKET_KEY", DEFAULT_SSH_KEY)
+TOKEN_ENV = os.environ.get("GITHUB_TOKEN_ENV", DEFAULT_TOKEN_ENV)
 
 ANDROID_DIR = ROOT / "android-app"
 APP_GRADLE = ANDROID_DIR / "app" / "build.gradle"
@@ -177,7 +173,7 @@ def step_inbox(c, apk, ver_name, ver_code, note):
     sftp = c.open_sftp()
 
     # 幂等登记市场注册表（应用名与编号），扫描器从 apps.json 取展示名
-    reg_path = "/www/wwwroot/updater/apps.json"
+    reg_path = "%s/apps.json" % UPDATER_DIR
     try:
         with sftp.open(reg_path, "r") as rf:
             reg = json.loads(rf.read().decode("utf-8"))
@@ -200,7 +196,7 @@ def step_inbox(c, apk, ver_name, ver_code, note):
     with sftp.open(remote_json, "w") as f:
         f.write(json.dumps(side, ensure_ascii=False).encode("utf-8"))
     sftp.close()
-    out, err = ssh_run(c, "cd /www/wwwroot/updater && python3 scan.py 2>&1 | tail -3", 120)
+    out, err = ssh_run(c, "cd %s && python3 scan.py 2>&1 | tail -3" % UPDATER_DIR, 120)
     record("inbox", "PASS", "%s.apk + .json，扫描已触发" % base)
     if out.strip():
         log(out.strip())
