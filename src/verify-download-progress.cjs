@@ -64,5 +64,14 @@ check('formatEta seconds', DP.formatEta(42) === '42 秒');
 check('formatEta minutes', DP.formatEta(95) === '1 分 35 秒');
 check('formatEta empty when unknown', DP.formatEta(NaN) === '');
 
+// 8. stage state machine
+check('stage idle without task', DP.stageOf(null) === 'idle');
+check('stage queued before bytes', DP.stageOf({ state: 'in_progress', bytesReceived: 0 }) === 'queued');
+check('stage downloading after bytes', DP.stageOf({ state: 'in_progress', bytesReceived: 1024 }) === 'downloading');
+check('stage paused', DP.stageOf({ state: 'in_progress', bytesReceived: 1024, paused: true }) === 'paused');
+check('stage complete', DP.stageOf({ state: 'complete', bytesReceived: 1 }) === 'complete');
+check('stage interrupted', DP.stageOf({ state: 'interrupted', bytesReceived: 100 }) === 'interrupted');
+check('stage label covers every stage', Object.keys(DP.STAGE_LABEL).length === 6);
+
 if (failures) { console.error(failures + ' check(s) failed'); process.exit(1); }
 console.log('Download progress maths passed: real ratio, unknown-total cap, aggregation, smoothing, completion hold, formatting.');

@@ -35,9 +35,11 @@
 ## 四、前置重构（无论选哪条都要先补）
 
 - **主题配置抽离**：配色板、速度、尺寸、背景、循环节奏从主题函数内硬编码移到配置表，支持运行时覆盖。
-  - 进度（2026-12-17）：五款主题的名称、背景、边框四色、阴影、时长 duration、停点 stop、步进倍率 speed 已集中到 `src/progress-themes.js` 的 `THEME_CONFIG`，`THEMES/STOPS` 由其派生并对外导出；另提供 `setThemeOverride / clearThemeOverride` 运行时覆写入口（白名单字段校验、非法值忽略、基线配置不被污染），供工坊与品牌定制层接入。`demos/workshop-preview.html` 已落地最小工坊预览：切换主题、实时调整背景/边框四色/时长/停点/速度，经覆写接口重挂载预览，改动仅存于本页会话。场景绘制内部的角色/植被/鱼群等分色板仍留在 draw 函数内，待后续随工坊参数化继续抽离；多格式导出（GIF/APNG/WebP/序列帧）尚未动工。
+  - 进度（2026-12-17）：五款主题的名称、背景、边框四色、阴影、时长 duration、停点 stop、步进倍率 speed 已集中到 `src/progress-themes.js` 的 `THEME_CONFIG`，`THEMES/STOPS` 由其派生并对外导出；另提供 `setThemeOverride / clearThemeOverride` 运行时覆写入口（白名单字段校验、非法值忽略、基线配置不被污染），供工坊与品牌定制层接入。品牌定制插槽 `brandName / tagline / logo` 已进配置表与覆写白名单（允许空字符串清空）。`demos/workshop-preview.html` 已落地工坊预览：切换主题、实时调整背景/边框四色/时长/停点/速度/品牌名/标语，经覆写接口重挂载预览，改动仅存于本页会话；导出当前帧 PNG 与 12 帧序列拼图，生成可嵌入 HTML 片段并支持复制/分享兜底。场景绘制内部的角色/植被/鱼群等分色板仍留在 draw 函数内，待后续随工坊参数化继续抽离；GIF/APNG/WebP/独立序列帧打包仍待编码器接入。
 - **引擎边界剥离**：把绘制/状态机/音效与安卓壳、扩展壳解耦，形成可被 Web 片段复用的纯引擎模块。
+  - 进度（2026-12-17）：引擎为框架无关模块，`root.ThemedProgress` 浏览器挂载与 `module.exports` Node 双导出；壳层只负责取进度、挂载 canvas、销毁实例。三端同源：Web demos 由 `scripts/build.py` 内联 `src/`；扩展由 `scripts/build_extension.py` 从 `src/` 复制 engine；安卓 assets 由 `scripts/sync_android_assets.py` 从重建 demos 提取脚本块回写，均无手改引擎副本。
 - **无障碍与性能基线**：响应减小动效；渲染只走合成层属性；补帧率/掉帧监控与低端机降级。
+  - 进度（2026-12-17）：`prefers-reduced-motion: reduce` 下削弱抖动与抬升；`mount(canvas, theme, { onFrame })` 每秒回调 `{ fps, longFrames }`，实例 `stats()` 读取帧统计，不引入监控 SDK。合成层属性优化、帧率降级与低端机实测仍列入 TT-4 待复测。
 
 ## 五、当前未闭环的技术债（重启迭代前优先清）
 

@@ -79,7 +79,23 @@
     return Math.floor(m / 60) + ' 时 ' + String(m % 60).padStart(2, '0') + ' 分';
   }
 
-  const api = { clamp01, realRatio, pseudoRatio, targetRatio, aggregateRatio, smooth, completionHold, formatBytes, formatEta };
+  // Stage state machine for the monitor label: queued / downloading / paused /
+  // complete / interrupted / idle. Pure maths, no DOM or chrome.* dependency.
+  function stageOf(task) {
+    if (!task) return 'idle';
+    if (task.state === 'interrupted') return 'interrupted';
+    if (task.state === 'complete') return 'complete';
+    if (task.paused) return 'paused';
+    const received = Number(task.bytesReceived) || 0;
+    return received > 0 ? 'downloading' : 'queued';
+  }
+
+  const STAGE_LABEL = {
+    idle: '等待下载…', queued: '排队中', downloading: '下载中',
+    paused: '已暂停', complete: '完成', interrupted: '下载中断'
+  };
+
+  const api = { clamp01, realRatio, pseudoRatio, targetRatio, aggregateRatio, smooth, completionHold, formatBytes, formatEta, stageOf, STAGE_LABEL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DownloadProgress = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,7 +1,7 @@
 // Run with Node.js. No dependencies or browser required.
 // Verifies the playful tap boost: cooldown, per-phase gating, and the stop cap.
 const assert=require('node:assert/strict');
-const {progressStory,advanceStory,boostStory,BOOST_ACTOR,BOOST_BAR,BOOST_COOLDOWN,THEMES,STOPS}=require('./progress-themes.js');
+const {progressStory,advanceStory,boostStory,BOOST_ACTOR,BOOST_BAR,BOOST_COOLDOWN,COMBO_WINDOW,COMBO_MAX,THEMES,STOPS}=require('./progress-themes.js');
 
 const DT=1/60;
 for(const theme of Object.keys(THEMES)){
@@ -14,6 +14,17 @@ for(const theme of Object.keys(THEMES)){
   const pCool=s.p;
   assert.equal(boostStory(s,BOOST_ACTOR,BOOST_COOLDOWN+0.01),true,theme+' boost applies after cooldown');
   assert(s.p>pCool,theme+' boost resumes after cooldown');
+
+  // Combo: boosts inside the window stack the combo; the bonus is capped, then resets outside the window.
+  s=progressStory(theme);
+  boostStory(s,BOOST_ACTOR,0);
+  assert.equal(s.combo,1,theme+' first tap combo 1');
+  boostStory(s,BOOST_ACTOR,BOOST_COOLDOWN+0.01);
+  assert.equal(s.combo,2,theme+' second tap within window combo 2');
+  for(let i=0;i<6;i++)boostStory(s,BOOST_ACTOR,BOOST_COOLDOWN+0.01+i*0.3);
+  assert.equal(s.combo,COMBO_MAX,theme+' combo capped at '+COMBO_MAX);
+  boostStory(s,BOOST_ACTOR,s.lastTap+COMBO_WINDOW+0.01);
+  assert.equal(s.combo,1,theme+' combo resets after window');
 
   // 2. Boost never crosses the theme's stop threshold.
   s=progressStory(theme);

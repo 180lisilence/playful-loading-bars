@@ -85,11 +85,20 @@ h1{{margin:0;font-size:19px}}
 label{{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}}
 label input[type=color]{{width:46px;height:30px;border:1px solid #c9c9b6;border-radius:8px;background:none;padding:2px}}
 label input[type=number]{{width:110px;border:1px solid #c9c9b6;border-radius:8px;padding:6px 8px;font:inherit}}
+label input[type=text]{{flex:1;border:1px solid #c9c9b6;border-radius:8px;padding:6px 8px;font:inherit}}
+.brand{{text-align:center;display:flex;flex-direction:column;gap:4px;margin-bottom:10px}}
+.brand-name{{font-size:18px;font-weight:700}}
+.tagline{{font-size:13px;color:#6e7468}}
+textarea#embedOut{{width:100%;border:1px solid #c9c9b6;border-radius:8px;padding:8px;font:12px/1.5 ui-monospace,monospace;resize:vertical}}
 .frames{{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
 .frames label{{justify-content:flex-start}}
 fieldset{{border:1px solid #d1d1bf;border-radius:10px;margin:0;padding:10px}}
 legend{{font-size:13px;color:#6e7468;padding:0 4px}}
 #reset{{border:1px solid #74826d;background:#74826d;color:#fff;border-radius:10px;padding:10px;cursor:pointer;font:inherit}}
+.export{{display:flex;flex-direction:column;gap:8px}}
+.export button{{border:1px solid #c9c9b6;background:#fffdf6;border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit;color:#3e463c}}
+.export button.primary{{border-color:#74826d;background:#74826d;color:#fff}}
+.tip{{font-size:12px;color:#6e7468}}
 .stage{{display:flex;align-items:center;justify-content:center;min-height:60vh}}
 canvas{{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);touch-action:none;outline:0}}
 @media(max-width:760px){{.wrap{{grid-template-columns:1fr;padding:12px}}aside{{align-self:stretch}}}}
@@ -106,10 +115,20 @@ canvas{{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);
     <label>时长（秒） <input id="dur" type="number" min="1" step="0.5"></label>
     <label>完成停点 <input id="stop" type="number" min="0" max="1" step="0.01"></label>
     <label>速度倍率 <input id="speed" type="number" min="0.1" step="0.1"></label>
+    <label>品牌名 <input id="brandName" type="text" maxlength="16" placeholder="可选"></label>
+    <label>标语 <input id="tagline" type="text" maxlength="24" placeholder="可选"></label>
   </div>
   <button id="reset" type="button">恢复默认</button>
+  <div class="export">
+    <button id="png-frame" type="button" class="primary">下载当前帧 PNG</button>
+    <button id="sheet" type="button">导出 12 帧序列拼图</button>
+    <div class="tip">GIF / APNG / WebP / 序列帧打包待编码器接入；当前仅导出离线静态 PNG。</div>
+    <button id="embed" type="button">复制嵌入片段</button>
+    <button id="share" type="button">分享 / 复制链接</button>
+    <textarea id="embedOut" readonly rows="6" spellcheck="false"></textarea>
+  </div>
 </aside>
-<main class="stage"><canvas id="preview" aria-label="加载器实时预览"></canvas></main>
+<main class="stage"><div class="brand"><div id="brandNameOut" class="brand-name"></div><div id="taglineOut" class="tagline"></div></div><canvas id="preview" aria-label="加载器实时预览"></canvas></main>
 </div>
 <script>
 __AUDIO__
@@ -129,6 +148,14 @@ __ENGINE__
     $('dur').value = c.duration;
     $('stop').value = c.stop;
     $('speed').value = c.speed;
+    $('brandName').value = c.brandName || '';
+    $('tagline').value = c.tagline || '';
+    renderBrand();
+  }}
+
+  function renderBrand() {{
+    $('brandNameOut').textContent = $('brandName').value.trim();
+    $('taglineOut').textContent = $('tagline').value.trim();
   }}
 
   function collectPatch() {{
@@ -137,7 +164,9 @@ __ENGINE__
       frame: [$('f0').value, $('f1').value, $('f2').value, $('f3').value],
       duration: Number($('dur').value),
       stop: Number($('stop').value),
-      speed: Number($('speed').value)
+      speed: Number($('speed').value),
+      brandName: $('brandName').value.trim(),
+      tagline: $('tagline').value.trim()
     }};
   }}
 
@@ -148,6 +177,7 @@ __ENGINE__
 
   function apply() {{
     P.setThemeOverride(current, collectPatch());
+    renderBrand();
     restart();
   }}
 
@@ -170,6 +200,77 @@ __ENGINE__
 
   ['bg', 'f0', 'f1', 'f2', 'f3'].forEach(id => $(id).addEventListener('change', apply));
   ['dur', 'stop', 'speed'].forEach(id => $(id).addEventListener('change', apply));
+  ['brandName', 'tagline'].forEach(id => {{ $(id).addEventListener('input', renderBrand); $(id).addEventListener('change', apply); }});
+  function downloadUrl(url, name) {{
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }}
+
+  function offscreenFrame(theme, p, t) {{
+    const out = document.createElement('canvas');
+    out.width = P.W; out.height = P.H;
+    const octx = out.getContext('2d');
+    const makeCanvas = (w, h) => {{ const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }};
+    const buf = makeCanvas(P.W, P.H);
+    P.renderFrame(octx, theme, p, t, 0, P.W, P.H, makeCanvas, buf, 0, null);
+    return out;
+  }}
+
+  function exportSheet() {{
+    const cfg = P.cfgOf(current);
+    const N = 12, cols = 4, rows = 3, scale = 0.5;
+    const fw = Math.round(P.W * scale), fh = Math.round(P.H * scale);
+    const sheet = document.createElement('canvas');
+    sheet.width = cols * fw; sheet.height = rows * fh;
+    const sctx = sheet.getContext('2d');
+    sctx.fillStyle = cfg.background; sctx.fillRect(0, 0, sheet.width, sheet.height);
+    for (let i = 0; i < N; i++) {{
+      const p = N === 1 ? 0 : (i / (N - 1)) * cfg.stop;
+      const t = p * cfg.duration;
+      const f = offscreenFrame(current, p, t);
+      sctx.drawImage(f, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh);
+    }}
+    downloadUrl(sheet.toDataURL('image/png'), `loadingbars-${{current}}-sheet.png`);
+  }}
+
+  $('png-frame').onclick = () => downloadUrl(canvas.toDataURL('image/png'), `loadingbars-${{current}}-frame.png`);
+  $('sheet').onclick = exportSheet;
+
+  function patchJson() {{
+    const p = collectPatch();
+    if (!p.brandName) delete p.brandName;
+    if (!p.tagline) delete p.tagline;
+    return p;
+  }}
+
+  function buildEmbed() {{
+    const patch = patchJson();
+    const lines = [
+      `<canvas id="loadingbars" data-theme="${{current}}" style="width:100%;max-width:960px"></canvas>`,
+      `<script>`,
+      `// 先在页面引入本地 ThemedProgress 引擎（Web Audio + Canvas 2D）。`
+    ];
+    if (Object.keys(patch).length) lines.push(`ThemedProgress.setThemeOverride('${{current}}', ${{JSON.stringify(patch)}});`);
+    lines.push(`ThemedProgress.mount(document.getElementById('loadingbars'), '${{current}}');`);
+    lines.push(`<\\/script>`);
+    return lines.join('\\n');
+  }}
+
+  async function copyText(text) {{
+    try {{ await navigator.clipboard.writeText(text); }}
+    catch(e) {{
+      const ta = $('embedOut'); ta.value = text; ta.select();
+      document.execCommand('copy');
+    }}
+  }}
+
+  $('embed').onclick = () => {{ const text = buildEmbed(); $('embedOut').value = text; copyText(text); }};
+  $('share').onclick = async () => {{
+    const data = {{ title: P.cfgOf(current).name, text: P.cfgOf(current).name, url: location.href }};
+    if (navigator.share) {{ try {{ await navigator.share(data); return; }} catch(e) {{}} }}
+    copyText(location.href);
+  }};
   $('reset').onclick = () => {{ P.clearThemeOverride(current); fillControls(current); restart(); }};
 
   fillControls(current);

@@ -20,6 +20,7 @@
 
   const el = {
     filename: document.getElementById('filename'),
+    stageLabel: document.getElementById('stageLabel'),
     percent: document.getElementById('percent'),
     bytes: document.getElementById('bytes'),
     speed: document.getElementById('speed'),
@@ -105,6 +106,7 @@
     const total = totalOf(task);
     const pct = FIXED !== null ? FIXED : displayed;
     el.filename.textContent = task ? baseName(task.filename) : '等待下载…';
+    el.stageLabel.textContent = DP.STAGE_LABEL[DP.stageOf(task)] || '下载中';
     el.filename.title = (task && (task.finalUrl || task.url)) || '';
     el.percent.textContent = Math.round(pct * 100) + '%';
     el.bytes.textContent = DP.formatBytes(bytes) + (total ? ' / ' + DP.formatBytes(total) : ' / 未知大小');
