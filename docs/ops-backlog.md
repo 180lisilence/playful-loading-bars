@@ -51,3 +51,7 @@
 | TT-7 | 点按助推数值手感真机复核 | release 包未开放 JS 调试桥，内部 raw/boost 不可直读；离线 `verify-boost.cjs` 已覆盖冷却/上限/阶段约束。**静态走读（2.1.4）**：`boostStory` 仅在 `phase==='work'` 放行，冷却 `BOOST_COOLDOWN=.25s`，增量 actor `.011`/bar `.007`，raw 不越过 `STOPS[theme]`；external 受控模式点击不调 `boostStory`（仅标记 `dataset.boost='external'`），incident/stuck 阶段拒绝助推；自动完成不依赖助推输入 | 具备可调试 WebView（开 setWebContentsDebuggingEnabled 或加调试桥）后，真机核对 work 阶段增量手感、冷却主观节奏、stop 上限、停顿/收尾不助推、external 不触发 |
 
 S-5 收紧后的页面加载与更新链路一并并入 TT-2 / TT-5 回归。
+
+## Git 运维
+
+- 2026-12-17 本机 `github.com` git 端口 TLS 被重置（`api.github.com` 200 通），底座重构经 REST contents API + Git Database API 落地 fork main；REST 逐文件产生多条相同 message 的碎提交。本地 HEAD（单 commit 13b66a2）与远程历史分叉、树内容一致。网络恢复后先 `git fetch fork && git rebase fork/main` 对齐历史，再正常 push；临时推送脚本在 `E:\workaddress\gh-push-temp\`（不含凭证，凭证从 `github-token.env` 读取）。
