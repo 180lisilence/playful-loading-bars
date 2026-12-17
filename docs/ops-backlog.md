@@ -67,3 +67,4 @@ S-5 收紧后的页面加载与更新链路一并并入 TT-2 / TT-5 回归。
 ## Git 运维
 
 - 2026-12-17 本机 `github.com` git 端口 TLS 被重置（`api.github.com` 200 通），底座重构经 REST contents API + Git Database API 落地 fork main；REST 逐文件产生多条相同 message 的碎提交。本地 HEAD（单 commit 13b66a2）与远程历史分叉、树内容一致。网络恢复后先 `git fetch fork && git rebase fork/main` 对齐历史，再正常 push；临时推送脚本在 `E:\workaddress\gh-push-temp\`（不含凭证，凭证从 `github-token.env` 读取）。
+- 2026-12-17 晚 git over HTTPS 通道恢复：`git fetch fork` 正常。本地与远程因上轮 REST 碎提交历史分叉；内联 HTML/引擎产物在 rebase 时因 CRLF/LF 整文件冲突（忽略行尾后无内容差异、无远程独有内容），故用内嵌 PAT 的 HTTPS 一次性 URL `git push --force` 对齐个人 fork main 到本地干净链 `989d626`，远程 REST 碎提交已消除；入库 blob 仍为 LF（core.autocrlf=true，工作副本 CRLF）。后续正常 `git push fork main` 即可，凭证继续从 `github-token.env` 读取。
