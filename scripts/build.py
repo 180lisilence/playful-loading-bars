@@ -6,8 +6,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 audio_engine = (ROOT / 'src/theme-audio.js').read_text(encoding='utf-8')
 engine = (ROOT / 'src/progress-themes.js').read_text(encoding='utf-8')
+gif_encoder = (ROOT / 'src/gif-encoder.js').read_text(encoding='utf-8')
 assert '</script' not in audio_engine.lower()
 assert '</script' not in engine.lower()
+assert '</script' not in gif_encoder.lower()
 themes = {
     'space': ('太空补给站', '#0d1727'),
     'forest': ('森林生长', '#e6ebe0'),
@@ -122,7 +124,8 @@ canvas{{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);
   <div class="export">
     <button id="png-frame" type="button" class="primary">下载当前帧 PNG</button>
     <button id="sheet" type="button">导出 12 帧序列拼图</button>
-    <div class="tip">GIF / APNG / WebP / 序列帧打包待编码器接入；当前仅导出离线静态 PNG。</div>
+    <button id="gif" type="button">导出 12 帧 GIF</button>
+    <div class="tip">GIF 为本地离线编码；APNG / WebP / 序列帧打包待后续编码器接入。</div>
     <button id="embed" type="button">复制嵌入片段</button>
     <button id="share" type="button">分享 / 复制链接</button>
     <textarea id="embedOut" readonly rows="6" spellcheck="false"></textarea>
@@ -133,6 +136,7 @@ canvas{{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);
 <script>
 __AUDIO__
 __ENGINE__
+__GIF__
 (function () {{
   const P = ThemedProgress;
   const keys = Object.keys(P.THEME_CONFIG);
@@ -234,8 +238,25 @@ __ENGINE__
     downloadUrl(sheet.toDataURL('image/png'), `loadingbars-${{current}}-sheet.png`);
   }}
 
+  function exportGif() {{
+    const cfg = P.cfgOf(current);
+    const N = 12;
+    const delay = Math.max(2, Math.round(cfg.duration / N * 100));
+    const enc = new GifEncoder({{ width: P.W, height: P.H, delay }});
+    for (let i = 0; i < N; i++) {{
+      const p = N === 1 ? 0 : (i / (N - 1)) * cfg.stop;
+      const t = p * cfg.duration;
+      enc.addFrame(offscreenFrame(current, p, t));
+    }}
+    const blob = new Blob([enc.finish()], {{ type: 'image/gif' }});
+    const url = URL.createObjectURL(blob);
+    downloadUrl(url, `loadingbars-${{current}}.gif`);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }}
+
   $('png-frame').onclick = () => downloadUrl(canvas.toDataURL('image/png'), `loadingbars-${{current}}-frame.png`);
   $('sheet').onclick = exportSheet;
+  $('gif').onclick = exportGif;
 
   function patchJson() {{
     const p = collectPatch();
@@ -280,6 +301,6 @@ __ENGINE__
 </body>
 </html>'''
 
-workshop = build_workshop().replace('__AUDIO__', audio_engine).replace('__ENGINE__', engine)
+workshop = build_workshop().replace('__AUDIO__', audio_engine).replace('__ENGINE__', engine).replace('__GIF__', gif_encoder)
 (OUTPUT / 'workshop-preview.html').write_text(workshop, encoding='utf-8')
 print((OUTPUT / 'workshop-preview.html').relative_to(ROOT))
