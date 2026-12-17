@@ -28,7 +28,7 @@ GitHub 打开 `.html` 文件时通常显示源码，不能直接操作里面的�
 2. 解压后双击根目录的 [index.html](index.html)，选择想看的动画。
 3. 山间铁路也可以直接双击 [mountain-railway/index.html](mountain-railway/index.html)，六步教程的每个版本都可单独打开。
 
-无需安装依赖、启动服务器或联网下载素材，建议使用 Chrome、Edge 或 Safari 等现代浏览器。[五个同源主题总览](demos/themes-overview.html) 可在同一页面比较太空、森林、猫咪、深海和沙漠五款。[加载器工坊](demos/workshop-preview.html) 可切换主题并实时调整背景、边框四色、节奏与品牌名/标语；可导出当前帧 PNG、12 帧序列拼图与可嵌入 HTML 片段，预览只保存在本页会话内。
+无需安装依赖、启动服务器或联网下载素材，建议使用 Chrome、Edge 或 Safari 等现代浏览器。[五个同源主题总览](demos/themes-overview.html) 可在同一页面比较太空、森林、猫咪、深海和沙漠五款。[加载器工坊](demos/workshop-preview.html) 可切换主题并实时调整背景、边框四色、节奏与品牌名/标语；可导出当前帧 PNG、12 帧序列拼图、12 帧循环 GIF 与可嵌入 HTML 片段，预览只保存在本页会话内。
 
 ## 交互与声音
 
