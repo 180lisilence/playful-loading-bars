@@ -69,6 +69,7 @@ demos/                             可独立打开的完整 HTML
 mountain-railway/                  铁路完整版、六步提示词、分步 HTML 和可编辑源码
 scripts/build.py                   从公共源码重建自制主题 HTML
 scripts/build_extension.py         同步引擎到扩展并打包 dist/*.zip
+scripts/sync_android_assets.py    把重建后的引擎同步进安卓 WebView assets
 tools/release.py                   一条命令发版流水线
 tools/static_check.py              发版前五项静态检查 C1–C5
 reference/construction/            第三方盖房子参考原始 HTML 与来源信息
@@ -80,6 +81,7 @@ assets/                            预览图片
 ```sh
 python3 scripts/build.py
 python3 scripts/build_extension.py
+python3 scripts/sync_android_assets.py
 ```
 
 使用 Node.js 验证运动、自动完成和音效同步：
@@ -92,6 +94,7 @@ node src/verify-auto-complete.cjs
 node src/verify-audio-sync.cjs
 node src/verify-download-progress.cjs
 node src/verify-boost.cjs
+node src/verify-theme-override.cjs
 ```
 
 发版前静态检查：

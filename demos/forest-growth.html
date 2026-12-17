@@ -383,7 +383,53 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   function progressStory(theme) {
     return {theme,p:0,raw:0,phase:'work',age:0,clock:0,event:-1,events:0,nudges:0,idle:0,done:0,boost:0,lastBoost:-1};
   }
-  const STOPS={space:.97,forest:.95,cats:.98,ocean:.96,desert:.96};
+  // Central theme parameter table: colors, pacing and completion stop are
+  // exposed here so the later workshop / customization layer can read and
+  // override them without touching the scene draw functions.
+  const THEME_CONFIG = {
+    space:  { name:'太空补给站', background:'#0d1727', frame:['#627f90','#dae3dc','#526a7d','#152b3d'], shadow:'rgba(0,0,0,.38)',      duration:26, stop:.97, speed:1 },
+    forest: { name:'森林生长',   background:'#e6ebe0', frame:['#fff9e9','#f5f0d9','#d9d7bd','#909d82'], shadow:'rgba(70,86,58,.2)',  duration:30, stop:.95, speed:1 },
+    cats:   { name:'猫咪搬家',   background:'#eee2d8', frame:['#fff6e7','#f6e7d2','#d9bfa6','#a78c77'], shadow:'rgba(104,75,49,.2)', duration:28, stop:.98, speed:1 },
+    ocean:  { name:'深海巡航',   background:'#0e3a52', frame:['#7fb6c4','#dceef0','#4f8aa0','#143a4e'], shadow:'rgba(2,20,30,.38)',  duration:27, stop:.96, speed:1 },
+    desert: { name:'沙漠驼队',   background:'#c98f52', frame:['#f3dfb4','#fbe7bf','#d9a86a','#8a5f38'], shadow:'rgba(80,50,20,.3)',   duration:27, stop:.96, speed:1 }
+  };
+  const STOPS=Object.fromEntries(Object.entries(THEME_CONFIG).map(([k,v])=>[k,v.stop]));
+  // Runtime overrides for the later workshop / branding layer: the baseline
+  // THEME_CONFIG stays untouched; patches are validated against a whitelist and
+  // merged on top, then reflected back into the derived THEMES/STOPS tables.
+  const OVERRIDES={};
+  const OVERRIDE_KEYS=['name','background','frame','shadow','duration','stop','speed'];
+  function cfgOf(theme){ const base=THEME_CONFIG[theme]||{}; return Object.assign({},base,OVERRIDES[theme]||{}); }
+  function patchTheme(theme,patch) {
+    if(!THEME_CONFIG[theme]||!patch||typeof patch!=='object') return false;
+    const next=Object.assign({},OVERRIDES[theme]||{});
+    for(const key of OVERRIDE_KEYS) {
+      if(!(key in patch)) continue;
+      const v=patch[key];
+      if(key==='frame') {
+        if(Array.isArray(v)&&v.length===4&&v.every(c=>typeof c==='string'&&c)) next.frame=v.slice();
+      } else if(key==='duration'||key==='speed') {
+        if(typeof v==='number'&&isFinite(v)&&v>0) next[key]=v;
+      } else if(key==='stop') {
+        if(typeof v==='number'&&isFinite(v)&&v>=0&&v<=1) next.stop=v;
+      } else if(typeof v==='string'&&v) {
+        next[key]=v;
+      }
+    }
+    if(Object.keys(next).length) OVERRIDES[theme]=next; else delete OVERRIDES[theme];
+    const cfg=cfgOf(theme), tm=THEMES[theme];
+    if(tm) { tm.name=cfg.name; tm.background=cfg.background; tm.frame=cfg.frame; tm.shadow=cfg.shadow; tm.duration=cfg.duration; }
+    STOPS[theme]=cfg.stop;
+    return true;
+  }
+  function clearThemeOverride(theme) {
+    if(!THEME_CONFIG[theme]) return false;
+    delete OVERRIDES[theme];
+    const cfg=cfgOf(theme), tm=THEMES[theme];
+    if(tm) { tm.name=cfg.name; tm.background=cfg.background; tm.frame=cfg.frame; tm.shadow=cfg.shadow; tm.duration=cfg.duration; }
+    STOPS[theme]=cfg.stop;
+    return true;
+  }
   // Playful tap boost: an in-progress tap nudges the bar a little further.
   // Cooldown keeps rapid tapping from filling the bar instantly; the boost
   // only applies during the automatic 'work' phase and never overrides the
@@ -404,7 +450,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     if(s.nudges>=3){s.phase='resolve';s.age=0;}
     return true;
   }
-  function advanceStory(s,dt,speed=1) {
+  function advanceStory(s,dt,speed=(cfgOf(s.theme).speed||1)) {
     s.clock+=dt;s.age+=dt;s.idle+=dt;
     const duration=THEMES[s.theme].duration,stop=STOPS[s.theme];
     if(s.phase==='work'){
@@ -1224,13 +1270,10 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     if(burst>0)sparks(g,camelX,camelY-8,t,['#e9c98f','#f7e6c2','#d9a86a'],12,13);
   }
 
-  const THEMES = {
-    space: {name:'太空补给站',background:'#0d1727',frame:['#627f90','#dae3dc','#526a7d','#152b3d'],shadow:'rgba(0,0,0,.38)',duration:26,draw:space},
-    forest:{name:'森林生长',background:'#e6ebe0',frame:['#fff9e9','#f5f0d9','#d9d7bd','#909d82'],shadow:'rgba(70,86,58,.2)',duration:30,draw:forest},
-    cats:  {name:'猫咪搬家',background:'#eee2d8',frame:['#fff6e7','#f6e7d2','#d9bfa6','#a78c77'],shadow:'rgba(104,75,49,.2)',duration:28,draw:cats},
-    ocean: {name:'深海巡航',background:'#0e3a52',frame:['#7fb6c4','#dceef0','#4f8aa0','#143a4e'],shadow:'rgba(2,20,30,.38)',duration:27,draw:ocean},
-    desert:{name:'沙漠驼队',background:'#c98f52',frame:['#f3dfb4','#fbe7bf','#d9a86a','#8a5f38'],shadow:'rgba(80,50,20,.3)',duration:27,draw:desert}
-  };
+  const THEME_DRAW={space,forest,cats,ocean,desert};
+  const THEMES = Object.fromEntries(Object.entries(THEME_CONFIG).map(([key,cfg])=>[key,{
+    name:cfg.name, background:cfg.background, frame:cfg.frame, shadow:cfg.shadow, duration:cfg.duration, draw:THEME_DRAW[key]
+  }]));
   function renderFrame(ctx,theme,p,t,done,width,height,makeCanvas,buffer,burst=0,e=null) {
     const def=THEMES[theme];
     buffer=buffer||makeCanvas(W,H);const g=buffer.getContext('2d');
@@ -1490,7 +1533,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     return {reset,destroy(){cancelAnimationFrame(raf);observer.disconnect();sound.destroy();removeEventListener('keydown',onKey);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',release);canvas.removeEventListener('pointercancel',release);canvas.removeEventListener('pointerleave',leave);}};
   }
-  const api={W,H,THEMES,STOPS,renderFrame,mount,progressStory,advanceStory,nudgeStory,boostStory,
+  const api={W,H,THEMES,STOPS,THEME_CONFIG,cfgOf,setThemeOverride:patchTheme,clearThemeOverride,renderFrame,mount,progressStory,advanceStory,nudgeStory,boostStory,
     BOOST_ACTOR,BOOST_BAR,BOOST_COOLDOWN,createSpaceCrew,advanceSpaceCrew,spaceDeliveryX,
     createForestGrove,advanceForestGrove,forestFrontX,forestGrowth,FOREST_TREES,
     createCatHouse,advanceCatHouse,catFrontX,catDeliveryX,furnitureRevealRows,layerFurniture,spaceSkyState,createAudioTracker,syncThemeAudio};
