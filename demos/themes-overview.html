@@ -326,6 +326,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     return (0.2126*r + 0.7152*g + 0.0722*b) / 255;
   }
   function inkOn(color) { return luminance(color) > 0.62 ? '#22303a' : '#f4f7f2'; }
+  const logoImgCache = {};
   function drawBrand(g, cfg, cx, y, width, scale=1) {
     const name = String(cfg.brandName || '').trim();
     const tag = String(cfg.tagline || '').trim();
@@ -341,8 +342,9 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     g.font = tagFont;
     const tagW = tag ? g.measureText(tag).width : 0;
     const textW = Math.max(nameW, tagW);
-    const hasLogo = !!(logo && !logo.startsWith('data:'));
-    const logoBox = hasLogo ? 26*scale : 0;
+    const hasCharLogo = !!(logo && !logo.startsWith('data:'));
+    const hasImageLogo = logo.startsWith('data:');
+    const logoBox = (hasCharLogo || hasImageLogo) ? 26*scale : 0;
     const totalW = logoBox + textW;
     const barW = Math.min(width, totalW + 30*scale);
     const barH = tag ? 30*scale : 22*scale;
@@ -350,12 +352,32 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     g.fillStyle = cfg.background;
     g.beginPath(); g.roundRect(barX, barY, barW, barH, 8*scale); g.fill();
     let tx = barX + 15*scale;
-    if (hasLogo) {
+    if (hasCharLogo) {
       const r = 10*scale;
       g.fillStyle = cfg.frame[0] || ink;
       g.beginPath(); g.arc(barX + 15*scale + r, y, r, 0, TAU); g.fill();
       g.fillStyle = ink; g.font = `700 ${12*scale}px system-ui,sans-serif`;
       g.textAlign = 'center'; g.fillText(logo.slice(0,1), barX + 15*scale + r, y + .5);
+      tx = barX + 15*scale + r*2 + 8*scale;
+    } else if (hasImageLogo) {
+      const r = 10*scale, lx = barX + 15*scale + r;
+      g.fillStyle = cfg.frame[0] || ink;
+      g.beginPath(); g.arc(lx, y, r, 0, TAU); g.fill();
+      let img = logoImgCache[logo];
+      if (img === undefined && typeof Image !== 'undefined') {
+        img = new Image(); img.src = logo;
+        const done = () => { logoImgCache[logo] = img; };
+        img.onload = done; img.onerror = done;
+        logoImgCache[logo] = img;
+      }
+      if (img && img.complete && img.naturalWidth) {
+        g.save();
+        g.beginPath(); g.arc(lx, y, r-1.5*scale, 0, TAU); g.clip();
+        const s = Math.min((r-1.5*scale)*2/img.naturalWidth, (r-1.5*scale)*2/img.naturalHeight);
+        const iw = img.naturalWidth*s, ih = img.naturalHeight*s;
+        g.drawImage(img, lx-iw/2, y-ih/2, iw, ih);
+        g.restore();
+      }
       tx = barX + 15*scale + r*2 + 8*scale;
     }
     g.textAlign = 'left';
@@ -366,6 +388,16 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
       g.fillStyle = ink; g.globalAlpha = .8; g.font = tagFont; g.fillText(tag, tx, y);
     }
     g.restore();
+  }
+  // Decode a brand image data URL before an off-screen frame export so the
+  // logo is painted into the frame (browser only; Node resolves immediately).
+  async function decodeBrandImage(dataUrl) {
+    if (!dataUrl || typeof Image === 'undefined') return;
+    await new Promise(res => {
+      const img = new Image();
+      img.onload = res; img.onerror = res;
+      img.src = dataUrl;
+    });
   }
   function poly(g, points, c) { g.fillStyle = c; g.beginPath(); points.forEach(([x,y],i) => i ? g.lineTo(x,y) : g.moveTo(x,y)); g.closePath(); g.fill(); }
   function oval(g, x, y, rx, ry, c) {
@@ -407,7 +439,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     for(const ch of text){const rows=DIGITS[ch];rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')rect(g,xx+i*scale,y+j*scale,scale,scale,color);}));xx+=(rows[0].length+1)*scale;}
   }
   function sign(g, p, x, y, theme) {
-    const pal={space:['#09131e','#b1e4ea','#102934','#b9fff0','#eaffff','#36575d'],forest:['#795d3d','#e9e7bc','#f9edcc','#426548','#fff8e9','#b49c73'],ocean:['#0c2f44','#d9f2f1','#123c4c','#9fe6e0','#eaffff','#36575d'],desert:['#7a5530','#fbe7bf','#e9c48a','#7a5530','#fff8e9','#b49c73']}[theme]||['#8f725d','#fff3db','#fff9eb','#725542','#fff8e9','#b49c73'];
+    const pal=(cfgOf(theme).palette&&cfgOf(theme).palette.sign)||['#8f725d','#fff3db','#fff9eb','#725542','#fff8e9','#b49c73'];
     rect(g,x-24,y,48,15,pal[0]);rect(g,x-23,y+1,46,13,pal[1]);rect(g,x-21,y+2,42,10,pal[2]);
     number(g,p,x,y+4,pal[3],1);
     rect(g,x-22,y+2,1,1,pal[4]);rect(g,x+21,y+12,1,1,pal[5]);
@@ -426,6 +458,22 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   function arrow(g,x,y,t,color='#ffe9a1') {
     y+=Math.sin(t*5)*2;rect(g,x-2,y-10,5,6,color);poly(g,[[x-5,y-5],[x+6,y-5],[x,y+1]],color);
   }
+  // Theme-specific tap beat: a small icon floats above the just-tapped character
+  // for a short beat. Wired into the story state via tapActor/tapAge so the five
+  // scenes stay isolated; this is the A-1 dedicated beat hook.
+  function drawTapIcon(g, theme, x, y) {
+    if(theme==='space'){
+      rect(g,x-4,y-3,8,6,'#dceef0');rect(g,x-4,y-3,8,1,'#7fb6c4');rect(g,x-.75,y-2,1.5,4,'#526a7d');
+    }else if(theme==='cats'){
+      rect(g,x-4,y-3,8,6,'#c98f52');rect(g,x-4,y-3,8,1,'#a78c77');rect(g,x-.75,y-3,1.5,6,'#f4e4c8');
+    }else if(theme==='forest'){
+      poly(g,[[x,y-5],[x+3,y],[x,y+4],[x-3,y]],'#699363');rect(g,x-.5,y-3,1,5,'#3f714c');
+    }else if(theme==='ocean'){
+      oval(g,x,y,3,3,'rgba(179,231,238,.9)');oval(g,x+4,y-4,1.5,1.5,'rgba(179,231,238,.7)');
+    }else{
+      poly(g,[[x,y-5],[x+3,y],[x+2,y+3],[x-2,y+3],[x-3,y]],'#e9c98f');
+    }
+  }
   function actor(g,e,id,x,y,draw,opts={}) {
     const reaction=e&&e.reactions&&e.reactions[id],a=reaction?reaction.age:10;
     const u=clamp((a-.08)/.58),jump=a<.08?0:Math.sin(u*Math.PI)*(opts.hop||16);
@@ -438,21 +486,33 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     if(a<.66)g.rotate(Math.sin(a*13)*.06);
     draw(a<.9);g.restore();
     if(a<1.15)bubble(g,x+4,yy-h-2);
+    const st=e&&e.story;
+    if(st&&st.tapActor===id&&st.tapAge<.9){
+      const ta=st.tapAge,rise=ta*6,alpha=1-ta/.9;
+      g.save();g.globalAlpha=alpha;
+      drawTapIcon(g,e.theme,x,yy-h-10-rise);
+      g.restore();
+    }
     if(e&&e.hoverActor===id&&a>1.15){rect(g,x-3,y+5,6,1,'rgba(255,247,211,.8)');}
   }
   function hotspot(e,id,x,y,w,h,kind='prop') {if(e)e.actors.push({id,x,y,w,h,kind});}
   function progressStory(theme) {
-    return {theme,p:0,raw:0,phase:'work',age:0,clock:0,event:-1,events:0,nudges:0,idle:0,done:0,boost:0,lastBoost:-1,combo:0,lastTap:0};
+    return {theme,p:0,raw:0,phase:'work',age:0,clock:0,event:-1,events:0,nudges:0,idle:0,done:0,boost:0,lastBoost:-1,combo:0,lastTap:0,tapActor:null,tapKind:null,tapAge:1};
   }
   // Central theme parameter table: colors, pacing and completion stop are
   // exposed here so the later workshop / customization layer can read and
   // override them without touching the scene draw functions.
   const THEME_CONFIG = {
-    space:  { name:'太空补给站', background:'#0d1727', frame:['#627f90','#dae3dc','#526a7d','#152b3d'], shadow:'rgba(0,0,0,.38)',      duration:26, stop:.97, speed:1, brandName:'', tagline:'', logo:'' },
-    forest: { name:'森林生长',   background:'#e6ebe0', frame:['#fff9e9','#f5f0d9','#d9d7bd','#909d82'], shadow:'rgba(70,86,58,.2)',  duration:30, stop:.95, speed:1, brandName:'', tagline:'', logo:'' },
-    cats:   { name:'猫咪搬家',   background:'#eee2d8', frame:['#fff6e7','#f6e7d2','#d9bfa6','#a78c77'], shadow:'rgba(104,75,49,.2)', duration:28, stop:.98, speed:1, brandName:'', tagline:'', logo:'' },
-    ocean:  { name:'深海巡航',   background:'#0e3a52', frame:['#7fb6c4','#dceef0','#4f8aa0','#143a4e'], shadow:'rgba(2,20,30,.38)',  duration:27, stop:.96, speed:1, brandName:'', tagline:'', logo:'' },
-    desert: { name:'沙漠驼队',   background:'#c98f52', frame:['#f3dfb4','#fbe7bf','#d9a86a','#8a5f38'], shadow:'rgba(80,50,20,.3)',   duration:27, stop:.96, speed:1, brandName:'', tagline:'', logo:'' }
+    space:  { name:'太空补给站', background:'#0d1727', frame:['#627f90','#dae3dc','#526a7d','#152b3d'], shadow:'rgba(0,0,0,.38)',      duration:26, stop:.97, speed:1, brandName:'', tagline:'', logo:'',
+      palette:{ sign:['#09131e','#b1e4ea','#102934','#b9fff0','#eaffff','#36575d'], crew:['#d37b3c','#498b8c','#77799f','#a38b42'], fish:['#beddd7','#76afbc','#e5eee0'] } },
+    forest: { name:'森林生长',   background:'#e6ebe0', frame:['#fff9e9','#f5f0d9','#d9d7bd','#909d82'], shadow:'rgba(70,86,58,.2)',  duration:30, stop:.95, speed:1, brandName:'', tagline:'', logo:'',
+      palette:{ sign:['#795d3d','#e9e7bc','#f9edcc','#426548','#fff8e9','#b49c73'], pine:['#426c52','#527d58','#699363','#87aa78'], tree:['#3f714c','#5c8b50','#85a65c','#abc277'], blossom:['#fae3d9','#f3bcaf','#f4d98b','#e9c8d8','#fff0ce'] } },
+    cats:   { name:'猫咪搬家',   background:'#eee2d8', frame:['#fff6e7','#f6e7d2','#d9bfa6','#a78c77'], shadow:'rgba(104,75,49,.2)', duration:28, stop:.98, speed:1, brandName:'', tagline:'', logo:'',
+      palette:{ sign:['#8f725d','#fff3db','#fff9eb','#725542','#fff8e9','#b49c73'], coat:['#d79256','#929e9c','#f4e4c8','#aa8170'] } },
+    ocean:  { name:'深海巡航',   background:'#0e3a52', frame:['#7fb6c4','#dceef0','#4f8aa0','#143a4e'], shadow:'rgba(2,20,30,.38)',  duration:27, stop:.96, speed:1, brandName:'', tagline:'', logo:'',
+      palette:{ sign:['#0c2f44','#d9f2f1','#123c4c','#9fe6e0','#eaffff','#36575d'], fish:['#f2c98a','#8fd0d8','#e8a88a'], school:['#16506b'] } },
+    desert: { name:'沙漠驼队',   background:'#c98f52', frame:['#f3dfb4','#fbe7bf','#d9a86a','#8a5f38'], shadow:'rgba(80,50,20,.3)',   duration:27, stop:.96, speed:1, brandName:'', tagline:'', logo:'',
+      palette:{ sign:['#7a5530','#fbe7bf','#e9c48a','#7a5530','#fff8e9','#b49c73'], fish:['#e9c98f','#d9a86a','#f7e6c2'] } }
   };
   const STOPS=Object.fromEntries(Object.entries(THEME_CONFIG).map(([k,v])=>[k,v.stop]));
   // Runtime overrides for the later workshop / branding layer: the baseline
@@ -520,7 +580,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     return true;
   }
   function advanceStory(s,dt,speed=(cfgOf(s.theme).speed||1)) {
-    s.clock+=dt;s.age+=dt;s.idle+=dt;
+    s.clock+=dt;s.age+=dt;s.idle+=dt;s.tapAge=(s.tapAge??1)+dt;
     if(s.combo&&s.clock-s.lastTap>COMBO_WINDOW) s.combo=0;
     const duration=THEMES[s.theme].duration,stop=STOPS[s.theme];
     if(s.phase==='work'){
@@ -866,7 +926,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   function crownBlossoms(g,q,growth,bloom){
     if(bloom<=0||growth<.25)return;
     const h=q.h*smooth(growth),r=h*.26,count=q.layer===0?4:q.layer===1?7:5;
-    const colors=['#fae3d9','#f3bcaf','#f4d98b','#e9c8d8','#fff0ce'];
+    const colors=(cfgOf('forest').palette&&cfgOf('forest').palette.blossom)||['#fae3d9','#f3bcaf','#f4d98b','#e9c8d8','#fff0ce'];
     for(let i=0;i<count;i++){
       const seed=q.seed+i*59,amount=clamp((bloom-rnd(seed+89)*.25)/.75);
       const x=q.x+(rnd(seed+33)-.5)*(q.layer===0?h*.25:r*1.7);
@@ -937,6 +997,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   function forest(g,p,t,done,burst,e) {
     const s=e&&e.story,phase=s?s.phase:'work',incident=phase==='incident',stuck=phase==='stuck',resolving=phase==='resolve';
     const a=s?s.age:0,n=s?s.nudges:0,final=stuck||resolving,finished=phase==='complete'||p>=1||done>0;
+    const pal=cfgOf('forest').palette;
     const grove=e&&e.forestGrove||forestGroveSnapshot(p,t,done),front=grove.front;
     const fullBloom=finished?1:resolving?smooth(a/2):0;
     rect(g,0,0,W,H,gradient(g,'#b9d8c7','#e7edcc'));
@@ -954,8 +1015,8 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     rect(g,0,75,front,1,'#c7b982');rect(g,0,80,front,1,'#9e9e65');g.restore();
     for(const q of FOREST_TREES){
       const growth=forestGrowth(front,q.x,q.layer===0?22:19);if(growth<.015)continue;
-      if(q.layer===0)pine(g,q.x,q.base,q.h,growth,['#426c52','#527d58','#699363','#87aa78']);
-      else tree(g,q.x,q.base,q.h,growth,q.seed,q.layer===1?['#3f714c','#5c8b50','#85a65c','#abc277']:['#487847','#709753','#9fb768','#c5d38b']);
+      if(q.layer===0)pine(g,q.x,q.base,q.h,growth,pal.pine);
+      else tree(g,q.x,q.base,q.h,growth,q.seed,q.layer===1?pal.tree:['#487847','#709753','#9fb768','#c5d38b']);
       if(q.layer===1&&q.seed%4===0&&growth>.8){const vx=q.x+7,vy=q.base-q.h*.64;for(let k=0;k<8;k++){rect(g,vx+Math.sin(k*.7)*2,vy+k*2,1,2,k%2?'#a4bc6e':'#648b51');}}
       crownBlossoms(g,q,growth,fullBloom);
     }
@@ -1020,9 +1081,10 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   const CAT_PICKUP_X=29,CAT_OUT_Y=72,CAT_RETURN_Y=80;
   const catFrontX=p=>48+274*clamp(p),catDeliveryX=p=>catFrontX(p)-12;
   function createCatHouse(){
+    const coat=(cfgOf('cats').palette&&cfgOf('cats').palette.coat)||['#d79256','#929e9c','#f4e4c8','#aa8170'];
     return {
       time:0,lid:0,boxPhase:0,parcels:[],
-      couriers:['#d79256','#929e9c','#f4e4c8','#aa8170'].map((coat,i)=>({
+      couriers:coat.map((coat,i)=>({
         id:['ginger-mover','grey-helper','cream-mover','cocoa-mover'][i],coat,
         x:CAT_PICKUP_X+i*37,y:CAT_RETURN_Y,dir:-1,gait:i*.8,walking:false,
         phase:'return',timer:0,carrying:false,speed:25+i*1.5,dropX:0,dropProgress:0,deliveries:0,
@@ -1240,6 +1302,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   function ocean(g,p,t,done,burst,e) {
     const s=e&&e.story,phase=s?s.phase:'work',incident=phase==='incident',stuck=phase==='stuck',resolving=phase==='resolve';
     const n=s?s.nudges:0,finished=phase==='complete'||p>=1||done>0;
+    const pal=cfgOf('ocean').palette;
     rect(g,0,0,W,H,gradient(g,'#2b7f9e','#0a2840'));
     // sun rays
     g.save();g.globalAlpha=.1;
@@ -1250,7 +1313,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     // distant fish silhouettes
     for(let i=0;i<6;i++){
       const dir=i%2?1:-1, x=((i*61+t*4*(dir>0?1:-1))%400+400)%400-24,y=16+i*6+rnd(i+3)*4;
-      g.save();g.globalAlpha=.34;oceanFish(g,x,y,dir,4,'#16506b');g.restore();
+      g.save();g.globalAlpha=.34;oceanFish(g,x,y,dir,4,pal.school[0]);g.restore();
     }
     // rising bubbles
     for(let i=0;i<14;i++){
@@ -1276,7 +1339,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     const ahead=2+Math.floor(clamp(p)*5);
     for(let i=0;i<ahead;i++){
       const x=subX+30+i*22,y=30+(i%3)*10+Math.sin(t*3+i)*2;
-      g.save();g.globalAlpha=.85;oceanFish(g,x,y,1,4,['#f2c98a','#8fd0d8','#e8a88a'][i%3]);g.restore();
+      g.save();g.globalAlpha=.85;oceanFish(g,x,y,1,4,pal.fish[i%3]);g.restore();
     }
     if(incident){
       sparks(g,subX,subY-8,t,['#bfe9ef','#8fd0d8','#eaffff'],8,10);
@@ -1286,7 +1349,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     if(finished){
       for(let i=0;i<10;i++){
         const x=((t*30+i*37)%400)-24,y=18+i*6;
-        g.save();g.globalAlpha=.8;oceanFish(g,x,y,1,5,['#f2c98a','#8fd0d8','#e8a88a'][i%3]);g.restore();
+        g.save();g.globalAlpha=.8;oceanFish(g,x,y,1,5,pal.fish[i%3]);g.restore();
       }
     }
     sign(g,p,207,8,'ocean');
@@ -1309,6 +1372,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   function desert(g,p,t,done,burst,e) {
     const s=e&&e.story,phase=s?s.phase:'work',incident=phase==='incident',stuck=phase==='stuck';
     const n=s?s.nudges:0,finished=phase==='complete'||p>=1||done>0;
+    const pal=cfgOf('desert').palette;
     rect(g,0,0,W,H,gradient(g,'#f7d9a0','#e8b97c'));
     oval(g,64,15,11,11,'#ffe9b0');oval(g,63,14,8,8,'#fff3cf');
     for(let i=0;i<4;i++){const x=((i*83+t*.5)%420)-30;oval(g,x,16+i%2*7,16,3,'#f3dfb4');oval(g,x+8,13+i%2*7,8,4,'#f7e6c2');}
@@ -1333,7 +1397,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
       line(g,312,74,312,52,'#7a5530',2);
       for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.5;line(g,312,53,312+Math.cos(a)*12,53+Math.sin(a)*6,'#4f8a54',2);}
       oval(g,308,58,3,3,'#c98f52');oval(g,316,59,3,3,'#b97f45');
-      for(let i=0;i<8;i++){const x=((t*26+i*41)%400)-24,y=22+i*6;oval(g,x,y,4,2,'#f2c98a');}
+      for(let i=0;i<8;i++){const x=((t*26+i*41)%400)-24,y=22+i*6;oval(g,x,y,4,2,pal.fish[0]);}
     }
     sign(g,p,207,8,'desert');
     if(done>0&&done<2.5)confetti(g,done,['#e9c991','#c98f52','#f3dfb4']);
@@ -1344,6 +1408,31 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   const THEMES = Object.fromEntries(Object.entries(THEME_CONFIG).map(([key,cfg])=>[key,{
     name:cfg.name, background:cfg.background, frame:cfg.frame, shadow:cfg.shadow, duration:cfg.duration, draw:THEME_DRAW[key]
   }]));
+  // Pre-rendered soft drop shadow (radial-gradient ellipse) cached per theme and
+  // size. Replaces a per-frame ctx.filter blur, which is expensive and often
+  // unsupported on older WebViews.
+  const softShadowCache = new Map();
+  function getSoftShadow(theme, bw, bh, makeCanvas) {
+    const key = theme + '|' + Math.round(bw) + '|' + Math.round(bh);
+    let c = softShadowCache.get(key);
+    if (c) return c;
+    const sw = Math.ceil(bw * 1.12), shh = Math.max(8, Math.ceil(bh * 0.34));
+    c = makeCanvas(sw, shh);
+    const l = c.getContext('2d');
+    const def = THEMES[theme];
+    const gx = sw / 2, gy = shh / 2;
+    const rg = l.createRadialGradient(gx, gy, 1, gx, gy, sw / 2);
+    rg.addColorStop(0, def.shadow);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    l.fillStyle = rg;
+    l.save();
+    l.translate(gx, gy); l.scale(1, shh / sw); l.translate(-gx, -gy);
+    l.beginPath(); l.ellipse(gx, gy, sw / 2, sw / 2, 0, 0, TAU); l.fill();
+    l.restore();
+    softShadowCache.set(key, c);
+    return c;
+  }
+
   function renderFrame(ctx,theme,p,t,done,width,height,makeCanvas,buffer,burst=0,e=null) {
     const def=THEMES[theme];
     buffer=buffer||makeCanvas(W,H);const g=buffer.getContext('2d');
@@ -1353,9 +1442,11 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     const shakeX=Math.sin(t*71)*m.shake,shakeY=Math.cos(t*61)*m.shake*.48;
     const rotation=m.tilt+Math.sin(t*53)*m.shake*.0014,sx=1+m.press*.4,sy=1-m.press;
     const cx=x+bw/2,cy=y+bh/2;
+    const sh=getSoftShadow(theme,bw,bh,makeCanvas);
     ctx.save();
-    ctx.filter='blur(9px)';ctx.globalAlpha*=.65;ctx.fillStyle=def.shadow;
-    ctx.beginPath();ctx.ellipse(cx,y+bh+10,bw*.46,9+Math.max(0,-m.lift)*.2,0,0,TAU);ctx.fill();ctx.restore();
+    ctx.globalAlpha*=.65;
+    ctx.drawImage(sh,x-bw*.06,y+bh+10-sh.height/2);
+    ctx.restore();
     ctx.save();ctx.translate(cx+shakeX+m.tug,cy+m.lift+shakeY);ctx.rotate(rotation);ctx.scale(sx,sy);ctx.translate(-cx,-cy);
     round(ctx,x-10,y-10,bw+20,bh+20,r+10,def.frame[3]);
     const edge=ctx.createLinearGradient(0,y-10,0,y+bh+10);edge.addColorStop(0,def.frame[0]);edge.addColorStop(.13,def.frame[1]);edge.addColorStop(.82,def.frame[2]);edge.addColorStop(1,def.frame[3]);
@@ -1514,7 +1605,8 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
         canvas.dataset.boost=gained?'on':'cooldown';
         if(gained){const cb=e.story.combo||0;state.burst=1.1+.18*cb;}
       }else canvas.dataset.boost='external';
-      if(o){jump(o.id);canvas.dataset.lastInteraction=o.kind==='prop'?'prop:'+o.id:'jump:'+o.id;}
+      if(o){jump(o.id);canvas.dataset.lastInteraction=o.kind==='prop'?'prop:'+o.id:'jump:'+o.id;
+        e.story.tapActor=o.id;e.story.tapKind=o.kind;e.story.tapAge=0;}
       else canvas.dataset.lastInteraction='bar-shake';
       if(nudgeStory(e.story)){
         e.motion.shake=10+e.story.nudges*2;e.velocity.press+=.55;
@@ -1625,6 +1717,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',release);canvas.removeEventListener('pointercancel',release);canvas.removeEventListener('pointerleave',leave);}};
   }
   const api={W,H,THEMES,STOPS,THEME_CONFIG,cfgOf,setThemeOverride:patchTheme,clearThemeOverride,renderFrame,mount,progressStory,advanceStory,nudgeStory,boostStory,STAGE_LABEL,
+    decodeBrandImage,
     BOOST_ACTOR,BOOST_BAR,BOOST_COOLDOWN,COMBO_WINDOW,COMBO_MAX,createSpaceCrew,advanceSpaceCrew,spaceDeliveryX,
     createForestGrove,advanceForestGrove,forestFrontX,forestGrowth,FOREST_TREES,
     createCatHouse,advanceCatHouse,catFrontX,catDeliveryX,furnitureRevealRows,layerFurniture,spaceSkyState,createAudioTracker,syncThemeAudio};

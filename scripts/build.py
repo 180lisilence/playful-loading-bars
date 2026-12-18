@@ -7,9 +7,11 @@ ROOT = Path(__file__).resolve().parents[1]
 audio_engine = (ROOT / 'src/theme-audio.js').read_text(encoding='utf-8')
 engine = (ROOT / 'src/progress-themes.js').read_text(encoding='utf-8')
 gif_encoder = (ROOT / 'src/gif-encoder.js').read_text(encoding='utf-8')
+apng_encoder = (ROOT / 'src/apng-encoder.js').read_text(encoding='utf-8')
 assert '</script' not in audio_engine.lower()
 assert '</script' not in engine.lower()
 assert '</script' not in gif_encoder.lower()
+assert '</script' not in apng_encoder.lower()
 themes = {
     'space': ('太空补给站', '#0d1727'),
     'forest': ('森林生长', '#e6ebe0'),
@@ -101,6 +103,16 @@ legend{{font-size:13px;color:#6e7468;padding:0 4px}}
 .export button{{border:1px solid #c9c9b6;background:#fffdf6;border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit;color:#3e463c}}
 .export button.primary{{border-color:#74826d;background:#74826d;color:#fff}}
 .tip{{font-size:12px;color:#6e7468}}
+.file-row{{justify-content:flex-start}}
+.file-row input[type=file]{{font-size:12px}}
+.logo-preview{{display:flex;align-items:center;gap:10px}}
+.logo-preview img{{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid #c9c9b6}}
+.logo-preview button{{border:1px solid #c9c9b6;background:#fffdf6;border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit}}
+details.online{{display:flex;flex-direction:column;gap:8px}}
+details.online summary{{cursor:pointer;font-size:13px;color:#6e7468}}
+.online label{{justify-content:space-between}}
+.online input[type=url],.online input[type=password]{{flex:1;border:1px solid #c9c9b6;border-radius:8px;padding:6px 8px;font:inherit}}
+.online button{{border:1px solid #74826d;background:#74826d;color:#fff;border-radius:10px;padding:8px;cursor:pointer;font:inherit}}
 .stage{{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:60vh}}
 canvas{{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);touch-action:none;outline:0}}
 @media(max-width:760px){{.wrap{{grid-template-columns:1fr;padding:12px}}aside{{align-self:stretch}}}}
@@ -120,10 +132,19 @@ canvas{{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);
     <label>品牌名 <input id="brandName" type="text" maxlength="16" placeholder="可选"></label>
     <label>标语 <input id="tagline" type="text" maxlength="24" placeholder="可选"></label>
     <label>Logo 字符 <input id="logo" type="text" maxlength="3" placeholder="徽标字，可选"></label>
+    <label class="file-row">图片 Logo <input id="logoFile" type="file" accept="image/*"></label>
+    <div class="logo-preview"><img id="logoPreview" alt="" hidden><button id="logoClear" type="button">移除图片</button></div>
   </div>
   <div class="group">
     <label>一句话描述 <input id="desc" type="text" maxlength="40" placeholder="如：太空、治愈、沙漠…"></label>
-    <button id="infer" type="button">按描述自动配置</button>
+    <button id="infer" type="button">按描述自动配置（离线）</button>
+    <details class="online">
+      <summary>在线生成（可选，默认离线）</summary>
+      <label>模型端点 <input id="apiEndpoint" type="url" placeholder="https://example.com/v1/chat/completions"></label>
+      <label>密钥 <input id="apiKey" type="password" placeholder="仅存本机会话"></label>
+      <button id="inferOnline" type="button">描述→配置（联网）</button>
+      <div class="tip">联网模式把描述发送到所填端点；留空端点则始终走离线关键词匹配。</div>
+    </details>
   </div>
   <button id="reset" type="button">恢复默认</button>
   <div class="export">
@@ -132,7 +153,9 @@ canvas{{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);
     <button id="sheet" type="button">导出 12 帧序列拼图</button>
     <button id="frames-zip" type="button">导出 12 帧 PNG 打包 ZIP</button>
     <button id="gif" type="button">导出 12 帧 GIF</button>
-    <div class="tip">GIF / WebP / 序列帧本地离线生成；APNG 受浏览器编码能力限制暂以 WebP 与 PNG 序列覆盖。</div>
+    <button id="apng" type="button">导出 12 帧 APNG</button>
+    <button id="webm" type="button">导出循环 WebM 视频</button>
+    <div class="tip">GIF / APNG / WebP / 序列帧 / WebM 本地离线生成，无需联网。</div>
     <button id="embed" type="button">复制嵌入片段</button>
     <button id="share" type="button">分享 / 复制配置链接</button>
     <textarea id="embedOut" readonly rows="6" spellcheck="false"></textarea>
@@ -144,13 +167,21 @@ canvas{{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);
 __AUDIO__
 __ENGINE__
 __GIF__
+__APNG__
 (function () {{
   const P = ThemedProgress;
   const keys = Object.keys(P.THEME_CONFIG);
   let current = keys[0];
   let instance = null;
+  let imageLogo = '';
   const $ = id => document.getElementById(id);
   const canvas = $('preview');
+
+  function refreshLogoPreview() {{
+    const img = $('logoPreview');
+    if (imageLogo) {{ img.src = imageLogo; img.hidden = false; }}
+    else {{ img.removeAttribute('src'); img.hidden = true; }}
+  }}
 
   function fillControls(theme) {{
     const c = P.cfgOf(theme);
@@ -161,7 +192,10 @@ __GIF__
     $('speed').value = c.speed;
     $('brandName').value = c.brandName || '';
     $('tagline').value = c.tagline || '';
-    $('logo').value = c.logo || '';
+    const saved = c.logo || '';
+    if (saved.startsWith('data:')) {{ imageLogo = saved; $('logo').value = ''; }}
+    else {{ imageLogo = ''; $('logo').value = saved; }}
+    refreshLogoPreview();
     renderBrand();
   }}
 
@@ -171,6 +205,7 @@ __GIF__
   }}
 
   function collectPatch() {{
+    const charLogo = $('logo').value.trim();
     return {{
       background: $('bg').value,
       frame: [$('f0').value, $('f1').value, $('f2').value, $('f3').value],
@@ -179,7 +214,7 @@ __GIF__
       speed: Number($('speed').value),
       brandName: $('brandName').value.trim(),
       tagline: $('tagline').value.trim(),
-      logo: $('logo').value.trim()
+      logo: imageLogo || charLogo
     }};
   }}
 
@@ -214,7 +249,22 @@ __GIF__
   ['bg', 'f0', 'f1', 'f2', 'f3'].forEach(id => $(id).addEventListener('change', apply));
   ['dur', 'stop', 'speed'].forEach(id => $(id).addEventListener('change', apply));
   ['brandName', 'tagline', 'logo'].forEach(id => {{ $(id).addEventListener('input', renderBrand); $(id).addEventListener('change', apply); }});
+  $('logoFile').addEventListener('change', e => {{
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {{ imageLogo = String(reader.result); $('logo').value = ''; refreshLogoPreview(); apply(); }};
+    reader.readAsDataURL(file);
+  }});
+  $('logoClear').addEventListener('click', () => {{ imageLogo = ''; refreshLogoPreview(); $('logoFile').value = ''; apply(); }});
   $('desc').addEventListener('keydown', e => {{ if (e.key === 'Enter') applyInference(); }});
+
+  // Wait for any brand image to decode before an off-screen frame export, so
+  // the logo is painted into exported frames.
+  async function ensureBrandImages() {{
+    const cfg = P.cfgOf(current);
+    if (cfg.logo && cfg.logo.startsWith('data:')) await P.decodeBrandImage(cfg.logo);
+  }}
   function downloadUrl(url, name) {{
     const a = document.createElement('a');
     a.href = url; a.download = name;
@@ -234,7 +284,8 @@ __GIF__
     return out;
   }}
 
-  function exportSheet() {{
+  async function exportSheet() {{
+    await ensureBrandImages();
     const cfg = P.cfgOf(current);
     const N = 12, cols = 4, rows = 3, scale = 0.5;
     const fw = Math.round(P.W * scale), fh = Math.round((P.H + BRAND_H) * scale);
@@ -304,6 +355,7 @@ __GIF__
   }}
 
   async function exportFramesZip() {{
+    await ensureBrandImages();
     const cfg = P.cfgOf(current);
     const N = 12;
     const entries = [];
@@ -336,7 +388,8 @@ __GIF__
     }});
   }}
 
-  function exportGif() {{
+  async function exportGif() {{
+    await ensureBrandImages();
     const cfg = P.cfgOf(current);
     const N = 12;
     const delay = Math.max(2, Math.round(cfg.duration / N * 100));
@@ -352,11 +405,51 @@ __GIF__
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }}
 
+  async function exportApng() {{
+    await ensureBrandImages();
+    const cfg = P.cfgOf(current);
+    const N = 12;
+    const delayMs = Math.max(20, Math.round(cfg.duration / N * 1000));
+    const enc = new ApngEncoder({{ width: P.W, height: P.H, delayMs }});
+    for (let i = 0; i < N; i++) {{
+      const p = N === 1 ? 0 : (i / (N - 1)) * cfg.stop;
+      const t = p * cfg.duration;
+      enc.addFrame(offscreenFrame(current, p, t, false));
+    }}
+    const blob = new Blob([enc.finish()], {{ type: 'image/apng' }});
+    const url = URL.createObjectURL(blob);
+    downloadUrl(url, `loadingbars-${{current}}.apng`);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }}
+
+  // WebM: record the live preview canvas for one short loop via captureStream.
+  async function exportWebm() {{
+    if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {{ alert('当前浏览器不支持 WebM 录制'); return; }}
+    const cfg = P.cfgOf(current);
+    const stream = canvas.captureStream(30);
+    const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+    const rec = new MediaRecorder(stream, mime ? {{ mimeType: mime, videoBitsPerSecond: 1_200_000 }} : undefined);
+    const chunks = [];
+    rec.ondataavailable = e => {{ if (e.data.size) chunks.push(e.data); }};
+    const stopped = new Promise(res => {{ rec.onstop = res; }});
+    rec.start();
+    await new Promise(r => setTimeout(r, Math.min(Math.max(1500, cfg.duration * 1000), 3000)));
+    rec.stop();
+    await stopped;
+    stream.getTracks().forEach(t => t.stop());
+    const blob = new Blob(chunks, {{ type: 'video/webm' }});
+    const url = URL.createObjectURL(blob);
+    downloadUrl(url, `loadingbars-${{current}}.webm`);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }}
+
   $('png-frame').onclick = () => downloadUrl(canvas.toDataURL('image/png'), `loadingbars-${{current}}-frame.png`);
   $('webp-frame').onclick = exportWebp;
   $('sheet').onclick = exportSheet;
   $('frames-zip').onclick = exportFramesZip;
   $('gif').onclick = exportGif;
+  $('apng').onclick = exportApng;
+  $('webm').onclick = exportWebm;
 
   function patchJson() {{
     const p = collectPatch();
@@ -405,11 +498,8 @@ __GIF__
     return best;
   }}
 
-  function applyInference() {{
-    const desc = $('desc').value.trim();
-    const theme = inferTheme(desc);
+  function applyResolved(theme, pace) {{
     current = theme;
-    const pace = PACE.find(p => p.keys.some(k => desc.toLowerCase().includes(k.toLowerCase())));
     const base = P.cfgOf(theme);
     const patch = {{ background: base.background, frame: base.frame.slice(),
       duration: pace ? pace.duration : base.duration, stop: base.stop, speed: pace ? pace.speed : base.speed,
@@ -418,6 +508,36 @@ __GIF__
     wrap.querySelectorAll('.theme-btn').forEach(x => x.classList.toggle('active', x.dataset.theme === theme));
     fillControls(theme);
     restart();
+  }}
+
+  function applyInference() {{
+    const desc = $('desc').value.trim();
+    const theme = inferTheme(desc);
+    const pace = PACE.find(p => p.keys.some(k => desc.toLowerCase().includes(k.toLowerCase())));
+    applyResolved(theme, pace);
+  }}
+
+  // Optional online mode: call a user-configured OpenAI-compatible chat endpoint.
+  // With no endpoint filled, it falls back to the offline keyword mapping.
+  async function applyInferenceOnline() {{
+    const endpoint = $('apiEndpoint').value.trim();
+    const key = $('apiKey').value.trim();
+    const desc = $('desc').value.trim();
+    if (!endpoint) {{ applyInference(); return; }}
+    try {{
+      const sys = '你是像素加载动画配置器。只输出 JSON：{{"theme":"space|forest|cats|ocean|desert","speed":0.7到1.4,"duration":18到36}}，theme 必须是这五个之一。';
+      const resp = await fetch(endpoint, {{
+        method: 'POST',
+        headers: Object.assign({{ 'Content-Type': 'application/json' }}, key ? {{ Authorization: 'Bearer ' + key }} : {{}}),
+        body: JSON.stringify({{ messages: [{{ role: 'system', content: sys }}, {{ role: 'user', content: desc }}], response_format: {{ type: 'json_object' }} }})
+      }});
+      const j = await resp.json();
+      const content = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '{{}}';
+      const parsed = JSON.parse(content);
+      const theme = keys.includes(parsed.theme) ? parsed.theme : inferTheme(desc);
+      const pace = PACE.find(p => p.keys.some(k => desc.toLowerCase().includes(k.toLowerCase())));
+      applyResolved(theme, pace);
+    }} catch(e) {{ applyInference(); }}
   }}
 
   function encodeState() {{
@@ -440,6 +560,7 @@ __GIF__
   }}
 
   $('infer').onclick = applyInference;
+  $('inferOnline').onclick = applyInferenceOnline;
   $('embed').onclick = () => {{ const text = buildEmbed(); $('embedOut').value = text; copyText(text); }};
   $('share').onclick = async () => {{
     const url = configUrl();
@@ -476,6 +597,44 @@ __GIF__
 </body>
 </html>'''
 
-workshop = build_workshop().replace('__AUDIO__', audio_engine).replace('__ENGINE__', engine).replace('__GIF__', gif_encoder)
+workshop = build_workshop().replace('__AUDIO__', audio_engine).replace('__ENGINE__', engine).replace('__GIF__', gif_encoder).replace('__APNG__', apng_encoder)
 (OUTPUT / 'workshop-preview.html').write_text(workshop, encoding='utf-8')
 print((OUTPUT / 'workshop-preview.html').relative_to(ROOT))
+
+# --- Standalone particle facade: isolated from the base themes, 2D flow field
+# with a WebGL probe path. Does not ship into the extension or Android assets.
+particle_engine = (ROOT / 'src/particles.js').read_text(encoding='utf-8')
+assert '</script' not in particle_engine.lower()
+
+def build_particles():
+    return f'''<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>粒子门面 · 本地预览</title>
+<link rel="icon" href="data:,">
+<style>
+*{{box-sizing:border-box;-webkit-tap-highlight-color:transparent}}
+html,body{{margin:0;min-height:100%;background:#0d1727;color:#e8eef0;font:15px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif}}
+.wrap{{display:flex;flex-direction:column;gap:12px;max-width:1100px;margin:auto;padding:20px}}
+h1{{margin:0;font-size:19px}}
+.sub{{color:#93a7ad;font-size:13px;margin:-8px 0 0}}
+canvas{{display:block;width:100%;height:clamp(240px,60vh,520px);border:1px solid #263d4d;border-radius:14px;background:#0d1727;touch-action:none;outline:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><h1>粒子流场门面款</h1><p class="sub">独立演示页，不影响五款基础主题；浏览器不支持 WebGL 时自动降级 2D 流场。</p></div>
+  <canvas id="particle" aria-label="粒子流场门面预览"></canvas>
+</div>
+<script>
+__PARTICLES__
+ParticleShowcase.mount(document.getElementById('particle'), {{ count: 180, background: '#0d1727' }});
+</script>
+</body>
+</html>'''
+
+showcase = build_particles().replace('__PARTICLES__', particle_engine)
+(OUTPUT / 'particles-showcase.html').write_text(showcase, encoding='utf-8')
+print((OUTPUT / 'particles-showcase.html').relative_to(ROOT))
