@@ -306,6 +306,63 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
   const rnd = n => { const v = Math.sin(n * 127.1 + 71.7) * 43758.5453; return v - Math.floor(v); };
   const rect = (g, x, y, w, h, c) => { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h)); };
+  // --- Color helpers: parse #rgb / #rrggbb / #rrggbbaa, relative luminance, ---
+  // and an ink color that contrasts against the given background.
+  function hexRgb(color) {
+    let c = String(color || '').trim();
+    if (c.startsWith('rgb')) { const m = c.match(/(\d+)[,\s]+(\d+)[,\s]+(\d+)/); if (m) return [+m[1], +m[2], +m[3]]; return [255,255,255]; }
+    c = c.replace('#', '');
+    if (c.length === 3) c = c.split('').map(ch => ch + ch).join('');
+    const n = parseInt(c.slice(0, 6), 16);
+    if (Number.isNaN(n)) return [255,255,255];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function luminance(color) {
+    const [r,g,b] = hexRgb(color);
+    return (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+  }
+  function inkOn(color) { return luminance(color) > 0.62 ? '#22303a' : '#f4f7f2'; }
+  function drawBrand(g, cfg, cx, y, width, scale=1) {
+    const name = String(cfg.brandName || '').trim();
+    const tag = String(cfg.tagline || '').trim();
+    if (!name && !tag) return;
+    const ink = inkOn(cfg.background);
+    const logo = String(cfg.logo || '').trim();
+    g.save();
+    g.textBaseline = 'middle';
+    const nameFont = `700 ${13*scale}px system-ui,sans-serif`;
+    const tagFont = `${10*scale}px system-ui,sans-serif`;
+    g.font = nameFont;
+    const nameW = name ? g.measureText(name).width : 0;
+    g.font = tagFont;
+    const tagW = tag ? g.measureText(tag).width : 0;
+    const textW = Math.max(nameW, tagW);
+    const hasLogo = !!(logo && !logo.startsWith('data:'));
+    const logoBox = hasLogo ? 26*scale : 0;
+    const totalW = logoBox + textW;
+    const barW = Math.min(width, totalW + 30*scale);
+    const barH = tag ? 30*scale : 22*scale;
+    const barX = cx - barW/2, barY = y - barH/2;
+    g.fillStyle = cfg.background;
+    g.beginPath(); g.roundRect(barX, barY, barW, barH, 8*scale); g.fill();
+    let tx = barX + 15*scale;
+    if (hasLogo) {
+      const r = 10*scale;
+      g.fillStyle = cfg.frame[0] || ink;
+      g.beginPath(); g.arc(barX + 15*scale + r, y, r, 0, TAU); g.fill();
+      g.fillStyle = ink; g.font = `700 ${12*scale}px system-ui,sans-serif`;
+      g.textAlign = 'center'; g.fillText(logo.slice(0,1), barX + 15*scale + r, y + .5);
+      tx = barX + 15*scale + r*2 + 8*scale;
+    }
+    g.textAlign = 'left';
+    if (name) {
+      g.fillStyle = ink; g.font = nameFont; g.fillText(name, tx, tag ? y - 7*scale : y);
+      if (tag) { g.fillStyle = ink; g.globalAlpha = .72; g.font = tagFont; g.fillText(tag, tx, y + 8*scale); }
+    } else if (tag) {
+      g.fillStyle = ink; g.globalAlpha = .8; g.font = tagFont; g.fillText(tag, tx, y);
+    }
+    g.restore();
+  }
   function poly(g, points, c) { g.fillStyle = c; g.beginPath(); points.forEach(([x,y],i) => i ? g.lineTo(x,y) : g.moveTo(x,y)); g.closePath(); g.fill(); }
   function oval(g, x, y, rx, ry, c) {
     if (rx < .25 || ry < .25) return;
@@ -437,6 +494,8 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
   // only applies during the automatic 'work' phase and never overrides the
   // incident / stuck / resolve pacing.
   const BOOST_ACTOR=.011, BOOST_BAR=.007, BOOST_COOLDOWN=.25, COMBO_WINDOW=.9, COMBO_MAX=5;
+  // Stage narrative labels shared by the app shell, extension and web host.
+  const STAGE_LABEL = { idle:'等待…', loading:'加载中', queued:'排队中', offline:'离线待命', paused:'已暂停', complete:'完成', interrupted:'已中断' };
   function boostStory(s, amount, now=0) {
     if(s.phase!=='work')return false;
     if(now-s.lastBoost<BOOST_COOLDOWN)return false;
@@ -1303,7 +1362,13 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     const glass=ctx.createLinearGradient(0,y,0,y+bh);glass.addColorStop(0,'rgba(255,255,255,.11)');glass.addColorStop(.25,'rgba(255,255,255,.015)');glass.addColorStop(.8,'rgba(255,255,255,0)');glass.addColorStop(1,'rgba(14,25,30,.08)');
     round(ctx,x,y,bw,bh,r,glass);
     ctx.lineWidth=1;round(ctx,x+.5,y+.5,bw-1,bh-1,r-1,null,theme==='space'?'rgba(209,245,245,.36)':'rgba(255,255,255,.75)');
-    ctx.restore();return {buffer,bounds:{x,y,w:bw,h:bh,cx:cx+shakeX+m.tug,cy:cy+m.lift+shakeY,rotation,sx,sy}};
+    ctx.restore();
+    const brandCfg=cfgOf(theme);
+    const brandY=y+bh+15;
+    if(height-(y+bh)>=26 && (brandCfg.brandName||brandCfg.tagline||brandCfg.logo)){
+      drawBrand(ctx,brandCfg,width/2,brandY,bw,1);
+    }
+    return {buffer,bounds:{x,y,w:bw,h:bh,cx:cx+shakeX+m.tug,cy:cy+m.lift+shakeY,rotation,sx,sy}};
   }
   function createAudioTracker(theme){
     return {theme,initialized:false,clock:0,phase:null,people:{},reactions:{},charge:0,meteorIds:[],lid:0,done:0,bloom:false,loops:{}};
@@ -1390,6 +1455,9 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     const still=query.get('still')==='1',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     // External mode: a host (browser extension, download monitor) supplies progress each frame.
     const external=typeof options.progress==='function';
+    // Frame-rate cap: reduced motion targets 30 fps; hosts may pass options.maxFps.
+    const maxFps=reduced?30:(Number(options.maxFps)>0?Math.min(60,Number(options.maxFps)):60);
+    let frameAcc=0;
     let extDone=0,extClock=0,extPhase='work';
     const sound=root.ThemedAudio?root.ThemedAudio.create(theme):{activate(){},play(){},loop(){},setPaused(){},reset(){},destroy(){},stats(){return {unlocked:false,active:false,events:0};}};
     let audioTracker=createAudioTracker(theme);
@@ -1477,6 +1545,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     function spring(key,target,k,damp,dt){const m=e.motion,v=e.velocity;v[key]+=((target-m[key])*k-v[key]*damp)*dt;m[key]+=v[key]*dt;}
     function tick(now){
       const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
+      if(!still){ frameAcc+=dt; const interval=1/maxFps; if(frameAcc<interval){raf=requestAnimationFrame(tick);return;} frameAcc=Math.max(0,frameAcc-interval); }
       if(state.lastFpsAt===0)state.lastFpsAt=now;
       state.frames++;
       const sampleMs=now-state.lastFpsAt;
@@ -1551,7 +1620,7 @@ body.overview canvas{width:min(94vw,1100px);height:clamp(145px,28vh,290px);heigh
     return {reset,stats(){return{fps:state.currentFps,longFrames:state.longFrames};},destroy(){cancelAnimationFrame(raf);observer.disconnect();sound.destroy();removeEventListener('keydown',onKey);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',release);canvas.removeEventListener('pointercancel',release);canvas.removeEventListener('pointerleave',leave);}};
   }
-  const api={W,H,THEMES,STOPS,THEME_CONFIG,cfgOf,setThemeOverride:patchTheme,clearThemeOverride,renderFrame,mount,progressStory,advanceStory,nudgeStory,boostStory,
+  const api={W,H,THEMES,STOPS,THEME_CONFIG,cfgOf,setThemeOverride:patchTheme,clearThemeOverride,renderFrame,mount,progressStory,advanceStory,nudgeStory,boostStory,STAGE_LABEL,
     BOOST_ACTOR,BOOST_BAR,BOOST_COOLDOWN,COMBO_WINDOW,COMBO_MAX,createSpaceCrew,advanceSpaceCrew,spaceDeliveryX,
     createForestGrove,advanceForestGrove,forestFrontX,forestGrowth,FOREST_TREES,
     createCatHouse,advanceCatHouse,catFrontX,catDeliveryX,furnitureRevealRows,layerFurniture,spaceSkyState,createAudioTracker,syncThemeAudio};
