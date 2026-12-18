@@ -171,6 +171,32 @@
       poly(g,[[x,y-5],[x+3,y],[x+2,y+3],[x-2,y+3],[x-3,y]],'#e9c98f');
     }
   }
+  function tapBeat(st, id) { return (st && st.tapActor === id && st.tapAge < .9) ? 1 - st.tapAge / .9 : 0; }
+  // A-1 body pose beat: when a character is just tapped, its own body makes a
+  // dedicated motion (raised arm / tail-up / lift bubbles / head lift) in the
+  // local actor frame. This is the on-body counterpart to the floating icon
+  // above; driven entirely by tapAge so the five scenes stay isolated.
+  function drawTapPose(g, theme, beat) {
+    const s = Math.sin(beat * Math.PI); // 0 -> 1 -> 0 swing envelope
+    if(theme==='space'){
+      line(g,-4,-4,-9,-10-3*s,'#f5edd8',2);
+      rect(g,-10,-12-3*s,3,3,'#f6aa5b');
+    }else if(theme==='cats'){
+      line(g,-6,-5,-10,-11-2*s,'#b8937a',2);
+      poly(g,[[-10,-13],[-8,-10],[-12,-10]],'#b8937a');
+    }else if(theme==='forest'){
+      line(g,4,-5,9,-11-3*s,'#efc995',2);
+      rect(g,8,-13-3*s,3,3,'#b8cc89');
+    }else if(theme==='ocean'){
+      for(let i=0;i<3;i++){
+        const u=beat*0.6+i*.2,bx=-14+i*5,by=-8-u*10;
+        oval(g,bx,by,1.6,1.6,'rgba(179,231,238,.9)');
+      }
+    }else{
+      line(g,-3,-10,-7,-17-2*s,'#c88a54',2);
+      oval(g,-8,-19-2*s,3,2,'#b87a46');
+    }
+  }
   function actor(g,e,id,x,y,draw,opts={}) {
     const reaction=e&&e.reactions&&e.reactions[id],a=reaction?reaction.age:10;
     const u=clamp((a-.08)/.58),jump=a<.08?0:Math.sin(u*Math.PI)*(opts.hop||16);
@@ -181,9 +207,12 @@
     if(jump>0)oval(g,x,y+4,Math.max(2,7-jump*.2),1.5,'rgba(30,42,37,.25)');
     g.save();g.translate(Math.round(x),Math.round(yy));g.scale(1-stretch*.5,1+stretch);
     if(a<.66)g.rotate(Math.sin(a*13)*.06);
-    draw(a<.9);g.restore();
-    if(a<1.15)bubble(g,x+4,yy-h-2);
     const st=e&&e.story;
+    const beat=tapBeat(st,id);
+    draw(a<.9);
+    if(beat>0)drawTapPose(g,e.theme,beat);
+    g.restore();
+    if(a<1.15)bubble(g,x+4,yy-h-2);
     if(st&&st.tapActor===id&&st.tapAge<.9){
       const ta=st.tapAge,rise=ta*6,alpha=1-ta/.9;
       g.save();g.globalAlpha=alpha;
@@ -1417,6 +1446,7 @@
     decodeBrandImage,
     BOOST_ACTOR,BOOST_BAR,BOOST_COOLDOWN,COMBO_WINDOW,COMBO_MAX,createSpaceCrew,advanceSpaceCrew,spaceDeliveryX,
     createForestGrove,advanceForestGrove,forestFrontX,forestGrowth,FOREST_TREES,
-    createCatHouse,advanceCatHouse,catFrontX,catDeliveryX,furnitureRevealRows,layerFurniture,spaceSkyState,createAudioTracker,syncThemeAudio};
+    createCatHouse,advanceCatHouse,catFrontX,catDeliveryX,furnitureRevealRows,layerFurniture,spaceSkyState,createAudioTracker,syncThemeAudio,
+    tapBeat,drawTapPose};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ThemedProgress=api;
 })(typeof window!=='undefined'?window:this);

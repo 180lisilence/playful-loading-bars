@@ -2,7 +2,7 @@
 
 > **项目状态：持续维护中**。七款离线加载动画本地内置，检查更新与安装包完整性校验保留；应用不依赖在线素材，后续按需迭代维护。
 >
-> 应用包名 `com.playful.loadingbars`，市场编号 12，当前版本 versionCode **16** / versionName **2.2.0**；minSdk 24 / targetSdk 35 / compileSdk 35。
+> 应用包名 `com.playful.loadingbars`，市场编号 12，当前版本 versionCode **17** / versionName **2.2.1**；minSdk 24 / targetSdk 35 / compileSdk 35。
 
 太空补给站、森林生长、猫咪搬家、山间铁路、深海巡航、沙漠驼队六款自制主题，以及一个提供创作灵感的第三方盖房子参考。动画使用 Canvas 2D 逐帧绘制，音效由 Web Audio 在本地实时合成；每份演示 HTML 都可以独立、离线打开。
 
