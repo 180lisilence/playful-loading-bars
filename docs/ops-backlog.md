@@ -45,6 +45,8 @@
 
 2.1.6/code15：工坊导出补 WebP 单帧（canvas toBlob）与 12 帧 PNG 序列 ZIP（存储型 ZIP + CRC32，离线生成）；品牌名/标语/Logo 字符画入导出帧，按背景相对亮度自动选墨水色；一句话描述离线关键词映射主题与节奏（无在线 AI）；配置经 URL hash 编码还原；分享携带当前帧 PNG；阶段标签补齐 offline/离线待命态；`options.maxFps` 节流与 reduced-motion 降帧静态加固。离线十份 verify（含新增 `verify-brand`）全绿、静态检查 5/5；apksigner v2/v3 true、证书 SHA-256 `80aa44c2…` 沿用；自有 Release v2.1.6、GitHub 归档 `apk-archive-2026-12-19`、Gitee inbox、主源站点/inbox 四端哈希 MATCH（size 285356，sha256 `008ffab4…`），站点 APK 下载回读哈希 MATCH，市场 manifest 12 号 code15/2.1.6。本轮未做真机覆盖安装：关于页/隐私页版本、品牌条可见性、WebP/序列帧在旧内核 WebView 的表现待下一轮可调试设备复核（并入 TT-2/TT-5/TT-7）。APNG 受浏览器原生 PNG/deflate 编码能力限制，暂以 WebP 与 PNG 序列覆盖，未单独实现 APNG 编码器。
 
+2.2.0/code16：工坊图片 Logo 上传成形（data URL 裁圆贴入徽标位，离屏导出前 await 解码）；描述生成可选在线模型（OpenAI 兼容 chat/completions，端点/密钥仅存本机会话，失败降级离线关键词映射）；导出补离线 APNG（独立 `src/apng-encoder.js`，zlib 存储块 + 自带 CRC32/Adler32，不依赖浏览器原生 PNG/deflate）与循环 WebM（captureStream + MediaRecorder vp9/vp8 探测）；新增隔离粒子流场门面页 `src/particles.js`（不进扩展、不进 APK）；五主题配色抽离到 `THEME_CONFIG.palette`；软阴影改预绘制离屏缓存并去掉每帧 `filter=blur`；角色点按专属动作分镜钩子（tapActor/tapKind/tapAge）；补 APNG/GIF 编码器单测与色板回归校验。离线十一份 verify（含新增 `verify-apng-encoder`）全绿、静态检查 5/5；apksigner v2/v3 true、证书 SHA-256 `80aa44c2…` 沿用；自有 Release v2.2.0、GitHub 归档 `apk-archive-2026-12-19`、Gitee inbox、主源站点/inbox 五端哈希 MATCH（size 292544，sha256 `8e00c4ed…`），站点 APK 下载回读哈希 MATCH，市场 manifest 12 号 code16/2.2.0。本轮未做真机覆盖安装：图片 Logo 与 WebM/APNG 在旧内核 WebView 表现、品牌条可见性、关于页/隐私页版本待下一轮可调试设备复核（并入 TT-2/TT-5/TT-7）。工坊导出、粒子门面、在线生成均为 Web 侧，不进 APK。
+
 仍未闭环（未执行，不得判通过）：
 
 | 编号 | 事项 | 阻塞条件 | 下一步 |
