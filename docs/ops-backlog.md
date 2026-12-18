@@ -43,6 +43,8 @@
 
 2.1.5/code14：点按连击助推（combo 窗口内累计、封顶 5、助推随连击增强、burst 分镜放大、超时清零）；主题配置集中化与品牌名/标语插槽；扩展 monitor 六态标签；帧统计回调；工坊离线 GIF 编码器（Web 工坊侧，不进 APK）。离线九份 verify（含 `verify-gif-encoder`）全绿、静态检查 5/5；apksigner v2/v3 true、证书 SHA-256 `80aa44c2…` 沿用；自有 Release v2.1.5、GitHub 归档 `apk-archive-2026-12-19`、Gitee inbox、主源站点/inbox 四端哈希 MATCH（size 278656，sha256 `64e8f2db…`），站点 APK 下载回读哈希 MATCH，市场 manifest 12 号 code14/2.1.5。本轮未做真机覆盖安装：关于页/隐私页版本与连击主观手感待下一轮可调试设备复核（并入 TT-7）。
 
+2.1.6/code15：工坊导出补 WebP 单帧（canvas toBlob）与 12 帧 PNG 序列 ZIP（存储型 ZIP + CRC32，离线生成）；品牌名/标语/Logo 字符画入导出帧，按背景相对亮度自动选墨水色；一句话描述离线关键词映射主题与节奏（无在线 AI）；配置经 URL hash 编码还原；分享携带当前帧 PNG；阶段标签补齐 offline/离线待命态；`options.maxFps` 节流与 reduced-motion 降帧静态加固。离线十份 verify（含新增 `verify-brand`）全绿、静态检查 5/5；apksigner v2/v3 true、证书 SHA-256 `80aa44c2…` 沿用；自有 Release v2.1.6、GitHub 归档 `apk-archive-2026-12-19`、Gitee inbox、主源站点/inbox 四端哈希 MATCH（size 285356，sha256 `008ffab4…`），站点 APK 下载回读哈希 MATCH，市场 manifest 12 号 code15/2.1.6。本轮未做真机覆盖安装：关于页/隐私页版本、品牌条可见性、WebP/序列帧在旧内核 WebView 的表现待下一轮可调试设备复核（并入 TT-2/TT-5/TT-7）。APNG 受浏览器原生 PNG/deflate 编码能力限制，暂以 WebP 与 PNG 序列覆盖，未单独实现 APNG 编码器。
+
 仍未闭环（未执行，不得判通过）：
 
 | 编号 | 事项 | 阻塞条件 | 下一步 |
