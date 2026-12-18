@@ -29,6 +29,7 @@
 | 2.1.2 / code11 | 修复 OCEAN 深海巡航小鱼头尾镜像：`oceanFish` 朝右（dir=1）时尾鳍与眼睛左右分支写反，对调后鱼群尾鳍在左、头眼在右随前进方向游动；潜艇朝向本就正确未改 | 静态检查 5/5、七份 Node 校验全绿，主源与双镜像 MATCH | 真机 code11/2.1.2：11% 与 71% 两帧鱼群均尾左头右朝右，无 FATAL、进程存活 |
 | 2.1.3 / code12 | 旧内核兼容加固：唯一超前 CSS 单位 `svh`（Chrome 108+）在 `scripts/build.py` 模板补 `vh` 在前、`svh` 在后双声明兜底；`roundRect` polyfill 注入五款 assets；引擎与交互未变 | 七份 verify 全绿、静态检查 5/5；自有 Release、GitHub 归档、Gitee 镜像三端 MATCH；主源 22 恢复后补跑 site/inbox/web/records/verify 全 PASS，站点 APK 下载回读哈希 MATCH | 真机 code12/2.1.3：关于页版本/包名/署名完整正确，隐私页动态版本生效 |
 | 2.1.4 / code13 | 下载校验竞态加固：`prepareAndEnqueue` 先在子线程拉 version.json 填好期望值（sha256/size），就绪后回主线程入队下载；期望值获取失败不入队；`verifyDownload` 在期望值缺失时删除安装包且不放行（原行为为空期望值直接放行） | 七份 verify 全绿、静态检查 5/5；自有 Release、GitHub 归档、Gitee 镜像、主源站点/inbox 四端哈希 MATCH（size 272464，sha256 `577d81b9…`） | 真机 NTN-AN20 覆盖安装 code13/2.1.4：关于页版本/包名/署名正确，隐私页动态版本生效，crash 无 FATAL、进程存活；真实下载→校验→安装端到端链路仍待可触发新版环境复核 |
+| 2.1.5 / code14 | 点按连击助推：冷却窗口内连续点击累计 combo（封顶 5），助推幅度随连击增强，burst 分镜随连击放大，超时清零；主题配色/时长/停点/速度集中到 `THEME_CONFIG`，品牌名/标语插槽进覆写白名单；扩展 monitor 六态标签；帧统计 `onFrame/stats`；工坊离线零依赖 GIF 编码器（Web 工坊侧，不进 APK） | 九份 verify（含新增 `verify-gif-encoder`）全绿、静态检查 5/5；自有 Release、GitHub 归档、Gitee 镜像、主源站点/inbox 四端哈希 MATCH（size 278656，sha256 `64e8f2db…`）；站点 APK 下载回读哈希 MATCH | 本轮未做真机覆盖安装复核：关于页/隐私页版本与连击主观手感待下一轮可调试设备验证（并入 TT-7） |
 
 ## 三、工程化与安全债落地记录
 

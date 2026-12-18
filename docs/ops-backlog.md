@@ -41,6 +41,8 @@
 
 2.1.4/code13：加固下载校验竞态——`prepareAndEnqueue` 先在子线程拉 version.json 填好期望值（sha256/size），就绪后再回主线程入队下载；期望值获取失败不入队；`verifyDownload` 在期望值缺失时删除安装包且不放行（原行为为空期望值直接放行）。离线七份 verify 全绿、静态检查 5/5；自有 Release v2.1.4、GitHub 归档、Gitee 镜像、主源站点/inbox 四端哈希 MATCH（size 272464，sha256 `577d81b9…`）。真机 NTN-AN20 覆盖安装 code13/2.1.4：关于页「版本 v2.1.4（versionCode 13）」、包名、署名完整正确；隐私页动态「适用版本：v2.1.4 ｜ 更新日期：2026-12-04」生效；crash 无 FATAL、进程存活；截图 `dist/shots/code13-about.png`、`code13-privacy.png`。真实下载→校验→安装端到端链路仍待可触发新版环境复核。
 
+2.1.5/code14：点按连击助推（combo 窗口内累计、封顶 5、助推随连击增强、burst 分镜放大、超时清零）；主题配置集中化与品牌名/标语插槽；扩展 monitor 六态标签；帧统计回调；工坊离线 GIF 编码器（Web 工坊侧，不进 APK）。离线九份 verify（含 `verify-gif-encoder`）全绿、静态检查 5/5；apksigner v2/v3 true、证书 SHA-256 `80aa44c2…` 沿用；自有 Release v2.1.5、GitHub 归档 `apk-archive-2026-12-19`、Gitee inbox、主源站点/inbox 四端哈希 MATCH（size 278656，sha256 `64e8f2db…`），站点 APK 下载回读哈希 MATCH，市场 manifest 12 号 code14/2.1.5。本轮未做真机覆盖安装：关于页/隐私页版本与连击主观手感待下一轮可调试设备复核（并入 TT-7）。
+
 仍未闭环（未执行，不得判通过）：
 
 | 编号 | 事项 | 阻塞条件 | 下一步 |
