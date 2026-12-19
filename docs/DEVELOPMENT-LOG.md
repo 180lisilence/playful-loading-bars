@@ -2,7 +2,7 @@
 
 > 工程：像素加载动画（PlayfulLoadingBars，包名 `com.playful.loadingbars`，市场编号 12）
 > 仓库 fork：`180lisilence/playful-loading-bars`；上游只读 `Nero0001-wei/playful-loading-bars`
-> 记录截至 2.1.4 / code13（2026-12-05）。版本号唯一来源为 `android-app/app/build.gradle`。
+> 记录截至 2.2.2 / code18（2026-12-19）。版本号唯一来源为 `android-app/app/build.gradle`。
 
 ## 一、阶段脉络
 
@@ -33,6 +33,7 @@
 | 2.1.6 / code15 | 工坊导出补 WebP 单帧与 12 帧 PNG 序列 ZIP（存储型 ZIP + CRC32，离线生成）；品牌名/标语/Logo 字符画入导出帧，按背景相对亮度自动选墨水色；一句话描述离线匹配主题与节奏（关键词映射，无在线 AI）；配置经 URL hash 编码可还原；分享携带当前帧 PNG；阶段标签补齐离线待命态；`options.maxFps` 节流与 reduced-motion 降帧静态加固 | 十份 verify（含新增 `verify-brand`）全绿、静态检查 5/5；自有 Release、GitHub 归档、Gitee 镜像、主源站点/inbox 四端哈希 MATCH（size 285356，sha256 `008ffab4…`）；站点 APK 下载回读哈希 MATCH；v2/v3 签名，证书 SHA-256 `80aa44c2…` 沿用 | 本轮未做真机覆盖安装复核：关于页/隐私页版本、品牌条可见性、WebP/序列帧在旧内核 WebView 的表现待下一轮可调试设备验证（并入 TT-2/TT-5/TT-7） |
 | 2.2.0 / code16 | 工坊图片 Logo 上传成形（data URL 裁圆贴入徽标位，离屏导出前 await 解码）；描述生成可选在线模型（OpenAI 兼容 chat/completions，端点/密钥仅存本机会话，失败降级离线关键词映射）；导出补离线 APNG（zlib 存储块 + 自带 CRC32/Adler32，独立 `src/apng-encoder.js`）与循环 WebM 视频（captureStream + MediaRecorder）；新增隔离的粒子流场门面页 `src/particles.js`；五主题配色抽离到 `THEME_CONFIG.palette` 子表；软阴影改为预绘制离屏缓存，去掉每帧 `filter=blur` 昂贵滤镜；角色点按触发专属动作分镜钩子（tapActor/tapKind/tapAge）；补 APNG/GIF 编码器单测与色板回归校验 | 十一份 verify（含新增 `verify-apng-encoder`）全绿、静态检查 5/5；自有 Release v2.2.0、GitHub 归档、Gitee 镜像、主源站点/inbox 五端哈希 MATCH（size 292544，sha256 `8e00c4ed…`）；站点 APK 下载回读哈希 MATCH；v2/v3 签名，证书 SHA-256 `80aa44c2…` 沿用 | 本轮未做真机覆盖安装复核：图片 Logo 与 WebM/APNG 在旧内核 WebView 表现、品牌条可见性、关于页/隐私页版本待下一轮可调试设备验证（并入 TT-2/TT-5/TT-7）；粒子门面与工坊导出均为 Web 侧，不进 APK |
 | 2.2.1 / code17 | 粒子门面补 WebGL 点精灵 GPU 路径（gl.POINTS + 点精灵着色器、点大小/颜色/alpha 属性、半透明背景拖尾），上下文缺失或着色器/链接异常自动回退 2D 流场；五主题角色点按补本体专属动作 beat：space 举手、cats 抬尾、forest 抬手、ocean 上浮气泡、desert 抬头，随 tapAge 信封衰减；新增 `verify-particles` / `verify-tap-pose` 两份离线校验 | 十三份 verify 全绿、静态检查 5/5；apksigner v2/v3 true，证书 SHA-256 `80aa44c2…` 沿用；size 294878，sha256 `999789c7…`；自有 Release v2.2.1、GitHub 归档、Gitee 镜像、主源站点/inbox 五端哈希 MATCH，站点 APK 下载回读哈希 MATCH，fork main `93341038` | 粒子门面为 Web 侧不进 APK；WebGL/2D 两条路径在旧内核 WebView 的渲染与降级仍缺真机实测（并入 TT-5）；角色更细动作帧与循环待美术增量 |
+| 2.2.2 / code18 | A-1 收集闭环：五主题顶部三款可收集物件（space 补给箱、cats 纸箱、forest 种子、ocean 气泡囊、desert 水囊），点按收集计数并按同一冷却与停止点上限计入进度增量（每收集 +0.016），收满 3 个触发庆祝标记 celebrate（随帧衰减）；收集与点按助推共享 `BOOST_COOLDOWN`、同受 stop 上限与 work 阶段门控，external 受控模式不触发；进度牌旁显示 x/3 计数；story 扩 collect/collectTotal/collectBoost/celebrate，新增纯函数 createPlayTargets/playTargetAt/collectPlayTarget/advancePlayTargets/drawParcelMark/drawPlayTargets；新增 `verify-play-targets` 离线校验 | 十四份 verify 全绿、静态检查 5/5；apksigner v2/v3 true，证书 SHA-256 `80aa44c2…` 沿用；size 301046，sha256 `efa36fc5…`；自有 Release v2.2.2、GitHub 归档 `apk-archive-2026-12-19`、Gitee inbox、主源站点/inbox 五端哈希 MATCH，站点 APK 下载回读哈希 MATCH，fork main `473b20c1` | 本轮未做真机覆盖安装：收集与庆祝分镜手感、旧内核 WebView 目标可见性待下一轮可调试设备复核（并入 TT-7）；目标物件专属造型与角色搬运动作帧仍待美术增量 |
 
 ## 三、工程化与安全债落地记录
 
