@@ -95,6 +95,12 @@ node src/verify-audio-sync.cjs
 node src/verify-download-progress.cjs
 node src/verify-boost.cjs
 node src/verify-theme-override.cjs
+node src/verify-gif-encoder.cjs
+node src/verify-apng-encoder.cjs
+node src/verify-brand.cjs
+node src/verify-particles.cjs
+node src/verify-tap-pose.cjs
+node src/verify-play-targets.cjs
 ```
 
 发版前静态检查：

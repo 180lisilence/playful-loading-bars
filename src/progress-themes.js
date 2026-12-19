@@ -223,7 +223,7 @@
   }
   function hotspot(e,id,x,y,w,h,kind='prop') {if(e)e.actors.push({id,x,y,w,h,kind});}
   function progressStory(theme) {
-    return {theme,p:0,raw:0,phase:'work',age:0,clock:0,event:-1,events:0,nudges:0,idle:0,done:0,boost:0,lastBoost:-1,combo:0,lastTap:0,tapActor:null,tapKind:null,tapAge:1};
+    return {theme,p:0,raw:0,phase:'work',age:0,clock:0,event:-1,events:0,nudges:0,idle:0,done:0,boost:0,lastBoost:-1,combo:0,lastTap:0,tapActor:null,tapKind:null,tapAge:1,collect:0,collectTotal:PLAY_TOTAL,collectBoost:0,celebrate:0};
   }
   // Central theme parameter table: colors, pacing and completion stop are
   // exposed here so the later workshop / customization layer can read and
@@ -304,6 +304,77 @@
     s.nudges++;s.idle=0;
     if(s.nudges>=3){s.phase='resolve';s.age=0;}
     return true;
+  }
+  // Playful collectible loop (A-1 minimal closed loop): three themed parcels
+  // sit in the top band; tapping one collects it, counts toward the loop, and
+  // contributes a small progress boost paced by the same cooldown/stop guards.
+  // This is an additive layer on the existing interaction skeleton; it does not
+  // touch the scene draw functions or the auto-completion pacing.
+  const PLAY_TOTAL=3, COLLECT_BOOST=.016;
+  const PLAY_SLOTS=[{x:58,y:12},{x:176,y:11},{x:294,y:12}];
+  const PLAY_KIND={space:'补给箱',cats:'纸箱',forest:'种子',ocean:'气泡囊',desert:'水囊'};
+  function createPlayTargets(theme) {
+    const kind=PLAY_KIND[theme]||'包裹';
+    return PLAY_SLOTS.map((s,i)=>({id:theme+'-play-'+i,x:s.x,y:s.y,w:12,h:9,kind,collected:false,age:0}));
+  }
+  function playTargetAt(q,targets) {
+    if(!Array.isArray(targets))return null;
+    for(const t of targets){
+      if(t.collected)continue;
+      if(q.x>=t.x-t.w/2&&q.x<=t.x+t.w/2&&q.y>=t.y-t.h/2&&q.y<=t.y+t.h/2)return t;
+    }
+    return null;
+  }
+  function collectPlayTarget(story,target,now=0) {
+    if(!target||target.collected)return false;
+    if(story.phase!=='work')return false;
+    if(now-story.lastBoost<BOOST_COOLDOWN)return false;
+    target.collected=true;target.age=0;
+    story.collect=(story.collect||0)+1;
+    const stop=STOPS[story.theme];
+    const boosted=Math.min(COLLECT_BOOST,Math.max(0,stop-story.raw));
+    story.raw=Math.min(stop,story.raw+boosted);
+    story.collectBoost=(story.collectBoost||0)+boosted;
+    story.p=Math.floor((story.raw+1e-6)*100)/100;
+    story.lastBoost=now;
+    if(story.collect>=story.collectTotal)story.celebrate=1;
+    return true;
+  }
+  function advancePlayTargets(targets,dt) {
+    if(!Array.isArray(targets))return targets;
+    for(const t of targets)if(t.collected)t.age+=dt;
+    for(let i=targets.length-1;i>=0;i--)if(targets[i].collected&&targets[i].age>.45)targets.splice(i,1);
+    return targets;
+  }
+  function drawParcelMark(g,body,band,ink) {
+    rect(g,-6,-4,12,9,body);
+    rect(g,-1,-4,2,9,band);
+    rect(g,-6,-1,12,1,band);
+    rect(g,-6,-4,12,1,band);
+    // light outline to lift the parcel off the busy background
+    rect(g,-6,-4,1,9,ink);rect(g,5,-4,1,9,ink);
+    rect(g,-6,-4,12,1,ink);rect(g,-6,4,12,1,ink);
+  }
+  function drawPlayTargets(g,e,t) {
+    if(!e||!Array.isArray(e.targets))return;
+    const cfg=cfgOf(e.theme);
+    const body=cfg.frame[0],band=cfg.frame[1],ink=inkOn(cfg.background);
+    for(const q of e.targets){
+      if(q.collected){
+        const u=clamp(q.age/.45),rise=u*10,scale=1-u*.8,alpha=1-u;
+        g.save();g.globalAlpha=alpha;
+        g.translate(Math.round(q.x),Math.round(q.y-rise));g.scale(scale,scale);
+        drawParcelMark(g,body,band,ink);g.restore();
+      }else{
+        const bob=Math.sin(t*2+q.x)*1.2;
+        g.save();g.translate(Math.round(q.x),Math.round(q.y+bob));
+        drawParcelMark(g,body,band,ink);g.restore();
+      }
+    }
+    g.save();g.textBaseline='middle';g.textAlign='right';g.font='700 10px system-ui,sans-serif';
+    g.fillStyle=ink;
+    g.fillText((e.story.collect||0)+'/'+(e.story.collectTotal||PLAY_TOTAL),W-6,7);
+    g.restore();
   }
   function advanceStory(s,dt,speed=(cfgOf(s.theme).speed||1)) {
     s.clock+=dt;s.age+=dt;s.idle+=dt;s.tapAge=(s.tapAge??1)+dt;
@@ -1162,7 +1233,7 @@
   function renderFrame(ctx,theme,p,t,done,width,height,makeCanvas,buffer,burst=0,e=null) {
     const def=THEMES[theme];
     buffer=buffer||makeCanvas(W,H);const g=buffer.getContext('2d');
-    g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);if(e)e.actors=[];def.draw(g,clamp(p),t,done,burst,e);debris(g,e,t);
+    g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);if(e)e.actors=[];def.draw(g,clamp(p),t,done,burst,e);drawPlayTargets(g,e,t);debris(g,e,t);
     const bw=Math.min(width-34,width*.9,1080,Math.max(100,height-40)*(W/H)),bh=bw/(W/H),x=(width-bw)/2,y=(height-bh)/2-4,r=bh/2;
     const m=e&&e.motion||{lift:0,press:0,shake:0,tilt:0,tug:0};
     const shakeX=Math.sin(t*71)*m.shake,shakeY=Math.cos(t*61)*m.shake*.48;
@@ -1269,7 +1340,7 @@
   function mount(canvas,theme,options={}) {
     const def=THEMES[theme],ctx=canvas.getContext('2d');
     const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
-    const e={theme,story:progressStory(theme),actors:[],reactions:{},drops:[],ripples:[],hoverActor:null,
+    const e={theme,story:progressStory(theme),actors:[],targets:createPlayTargets(theme),reactions:{},drops:[],ripples:[],hoverActor:null,
       motion:{lift:0,press:0,shake:0,tilt:0,tug:0},velocity:{lift:0,press:0,tilt:0,tug:0}};
     const state={time:0,held:false,heldAt:0,hover:false,paused:false,burst:0,bounds:null,buffer:makeCanvas(W,H),downX:0,dragged:false,pointer:null,frames:0,lastFpsAt:0,currentFps:0,longFrames:0};
     const query=new URLSearchParams(location.search),fixed=query.has('progress')?clamp(Number(query.get('progress'))):null;
@@ -1322,6 +1393,17 @@
       }
     }
     function interact(q){
+      const pt=playTargetAt(q,e.targets);
+      if(pt){
+        const ok=collectPlayTarget(e.story,pt,state.time);
+        state.burst=1.1;e.motion.shake=Math.max(e.motion.shake,4);
+        sound.play('click',{id:'bar',pan:clamp(q.x/W*2-1,-1,1)});
+        e.ripples.push({x:q.x,y:q.y,age:0});
+        canvas.dataset.lastInteraction='play:'+pt.id;
+        canvas.dataset.collect=String(e.story.collect);
+        if(ok&&e.story.collect>=e.story.collectTotal)state.burst=1.25;
+        return;
+      }
       const o=actorAt(q);state.burst=1.1;e.motion.shake=Math.max(e.motion.shake,o?4:8);
       sound.play('click',{id:'bar',pan:clamp(q.x/W*2-1,-1,1)});
       e.velocity.lift-=45;e.velocity.press+=.35;
@@ -1355,7 +1437,7 @@
     function leave(){if(!state.held){state.hover=false;e.hoverActor=null;}}
     canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);
     canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('pointerleave',leave);
-    function reset(){Object.assign(e.story,progressStory(theme));if(theme==='space')e.spaceCrew=createSpaceCrew();if(theme==='forest')e.forestGrove=createForestGrove();if(theme==='cats')e.catHouse=createCatHouse();e.reactions={};e.drops=[];e.ripples=[];state.paused=false;sound.reset();sound.setPaused(false);audioTracker=createAudioTracker(theme);state.burst=1;canvas.dataset.lastInteraction='reset';}
+    function reset(){Object.assign(e.story,progressStory(theme));e.targets=createPlayTargets(theme);if(theme==='space')e.spaceCrew=createSpaceCrew();if(theme==='forest')e.forestGrove=createForestGrove();if(theme==='cats')e.catHouse=createCatHouse();e.reactions={};e.drops=[];e.ripples=[];state.paused=false;sound.reset();sound.setPaused(false);audioTracker=createAudioTracker(theme);state.burst=1;canvas.dataset.lastInteraction='reset';}
     const onKey=event=>{
       if(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement)return;
       if(document.activeElement===canvas&&['KeyR','Space','Enter'].includes(event.code))sound.activate();
@@ -1401,9 +1483,12 @@
           if(previousPhase==='complete'&&viewPhase==='work')e.catHouse=createCatHouse();
           advanceCatHouse(e.catHouse,viewStory,dt,fast);
         }
+        if(previousPhase==='complete'&&viewPhase==='work')e.targets=createPlayTargets(theme);
         state.burst=Math.max(0,state.burst-dt);
         for(const [id,q] of Object.entries(e.reactions)){q.age+=dt;if(q.age>1.3)delete e.reactions[id];}
         e.drops=e.drops.filter(q=>(q.age+=dt)<1.3);e.ripples=e.ripples.filter(q=>(q.age+=dt)<.8);
+        advancePlayTargets(e.targets,dt);
+        e.story.celebrate=Math.max(0,e.story.celebrate-dt*1.5);
       }
       const tug=state.held&&state.dragged&&state.pointer?clamp(state.pointer.x-state.downX,-35,35):0;
       // Small substeps keep press/release springs stable on low-frame-rate displays.
@@ -1430,6 +1515,7 @@
       state.bounds=result.bounds;ctx.globalAlpha=1;
       const pct=Math.round(p*100);if(pct!==lastAria){canvas.setAttribute('aria-valuenow',String(pct));canvas.dataset.progress=String(pct);lastAria=pct;}
       canvas.dataset.phase=external?(p>=1?'complete':'loading'):(fixed===null?e.story.phase:p>=1?'complete':'loading');canvas.dataset.nudges=String(e.story.nudges);
+      canvas.dataset.collect=String(e.story.collect||0);
       canvas.dataset.activeReactions=String(Object.keys(e.reactions).length);
       canvas.dataset.storyEvent=e.story.event===-1?'none':String(e.story.event);
       canvas.dataset.shake=e.motion.shake.toFixed(2);
@@ -1447,6 +1533,6 @@
     BOOST_ACTOR,BOOST_BAR,BOOST_COOLDOWN,COMBO_WINDOW,COMBO_MAX,createSpaceCrew,advanceSpaceCrew,spaceDeliveryX,
     createForestGrove,advanceForestGrove,forestFrontX,forestGrowth,FOREST_TREES,
     createCatHouse,advanceCatHouse,catFrontX,catDeliveryX,furnitureRevealRows,layerFurniture,spaceSkyState,createAudioTracker,syncThemeAudio,
-    tapBeat,drawTapPose};
+    tapBeat,drawTapPose,PLAY_TOTAL,createPlayTargets,playTargetAt,collectPlayTarget,advancePlayTargets,drawPlayTargets};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ThemedProgress=api;
 })(typeof window!=='undefined'?window:this);
