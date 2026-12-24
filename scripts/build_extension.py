@@ -35,7 +35,7 @@ def sync_engine():
         if '</script' in text.lower():
             raise SystemExit(f'{src_name} contains </script, cannot inline into extension pages')
         for bad in ('http://', 'https://'):
-            if bad in text and 'noclipepe' not in text:
+            if bad in text:
                 # Local-only engine: any remote reference would violate MV3's remote-code rule.
                 hits = [line for line in text.splitlines() if bad in line]
                 raise SystemExit(f'{src_name} references a remote URL: {hits[:2]}')

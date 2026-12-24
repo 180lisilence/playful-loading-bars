@@ -402,6 +402,16 @@ canvas{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);t
   }
   function inkOn(color) { return luminance(color) > 0.62 ? '#22303a' : '#f4f7f2'; }
   const logoImgCache = {};
+const logoCacheKeys = [];
+const LOGO_CACHE_MAX = 8;
+function cacheLogo(key, img) {
+  if (key in logoImgCache) return;
+  logoImgCache[key] = img;
+  logoCacheKeys.push(key);
+  while (logoCacheKeys.length > LOGO_CACHE_MAX) {
+    delete logoImgCache[logoCacheKeys.shift()];
+  }
+}
   function drawBrand(g, cfg, cx, y, width, scale=1) {
     const name = String(cfg.brandName || '').trim();
     const tag = String(cfg.tagline || '').trim();
@@ -441,9 +451,9 @@ canvas{display:block;width:100%;max-width:960px;height:clamp(220px,52vh,520px);t
       let img = logoImgCache[logo];
       if (img === undefined && typeof Image !== 'undefined') {
         img = new Image(); img.src = logo;
-        const done = () => { logoImgCache[logo] = img; };
+        const done = () => { cacheLogo(logo, img); };
         img.onload = done; img.onerror = done;
-        logoImgCache[logo] = img;
+        cacheLogo(logo, img);
       }
       if (img && img.complete && img.naturalWidth) {
         g.save();

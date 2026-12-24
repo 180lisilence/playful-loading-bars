@@ -67,10 +67,11 @@ def sha256_of(path):
 
 def load_token():
     vals = {}
-    for line in open(TOKEN_ENV, encoding="utf-8"):
-        if "=" in line:
-            k, v = line.strip().split("=", 1)
-            vals[k] = v
+    with open(TOKEN_ENV, encoding="utf-8") as fh:
+        for line in fh:
+            if "=" in line:
+                k, v = line.strip().split("=", 1)
+                vals[k] = v
     if not vals.get("GITHUB_TOKEN"):
         sys.exit("未在 %s 读到 GITHUB_TOKEN" % TOKEN_ENV)
     return vals["GITHUB_TOKEN"]
@@ -156,11 +157,13 @@ def step_site(c, apk, ver_name, ver_code, note, size, sha):
         "rollout": 100,
     }
     sftp = c.open_sftp()
-    ssh_run(c, "mkdir -p %s" % SITE_DIR)
-    sftp.put(str(apk), "%s/%s" % (SITE_DIR, apk_name))
-    with sftp.open("%s/version.json" % SITE_DIR, "w") as f:
-        f.write(json.dumps(version, ensure_ascii=False).encode("utf-8"))
-    sftp.close()
+    try:
+        ssh_run(c, "mkdir -p %s" % SITE_DIR)
+        sftp.put(str(apk), "%s/%s" % (SITE_DIR, apk_name))
+        with sftp.open("%s/version.json" % SITE_DIR, "w") as f:
+            f.write(json.dumps(version, ensure_ascii=False).encode("utf-8"))
+    finally:
+        sftp.close()
     record("site", "PASS", "%s + version.json" % apk_name)
     return version
 
@@ -171,31 +174,31 @@ def step_inbox(c, apk, ver_name, ver_code, note):
     remote_apk = "%s/%s.apk" % (INBOX_DIR, base)
     remote_json = "%s/%s.json" % (INBOX_DIR, base)
     sftp = c.open_sftp()
-
-    # 幂等登记市场注册表（应用名与编号），扫描器从 apps.json 取展示名
-    reg_path = "%s/apps.json" % UPDATER_DIR
     try:
-        with sftp.open(reg_path, "r") as rf:
-            reg = json.loads(rf.read().decode("utf-8"))
-    except IOError:
-        reg = {}
-    reg[PKG] = {"no": APP_NO, "name": APP_DISPLAY_NAME}
-    with sftp.open(reg_path, "w") as wf:
-        wf.write(json.dumps(reg, ensure_ascii=False, indent=2).encode("utf-8"))
+        # 幂等登记市场注册表（应用名与编号），扫描器从 apps.json 取展示名
+        reg_path = "%s/apps.json" % UPDATER_DIR
+        try:
+            with sftp.open(reg_path, "r") as rf:
+                reg = json.loads(rf.read().decode("utf-8"))
+        except IOError:
+            reg = {}
+        reg[PKG] = {"no": APP_NO, "name": APP_DISPLAY_NAME}
+        with sftp.open(reg_path, "w") as wf:
+            wf.write(json.dumps(reg, ensure_ascii=False, indent=2).encode("utf-8"))
 
-    try:
-        sftp.stat(remote_apk)
-        record("inbox", "SKIP", "同名包已存在，未覆盖：%s.apk" % base)
+        try:
+            sftp.stat(remote_apk)
+            record("inbox", "SKIP", "同名包已存在，未覆盖：%s.apk" % base)
+            return
+        except IOError:
+            pass
+        ssh_run(c, "mkdir -p %s" % INBOX_DIR)
+        sftp.put(str(apk), remote_apk)
+        side = {"notes": note, "force": False}
+        with sftp.open(remote_json, "w") as f:
+            f.write(json.dumps(side, ensure_ascii=False).encode("utf-8"))
+    finally:
         sftp.close()
-        return
-    except IOError:
-        pass
-    ssh_run(c, "mkdir -p %s" % INBOX_DIR)
-    sftp.put(str(apk), remote_apk)
-    side = {"notes": note, "force": False}
-    with sftp.open(remote_json, "w") as f:
-        f.write(json.dumps(side, ensure_ascii=False).encode("utf-8"))
-    sftp.close()
     out, err = ssh_run(c, "cd %s && python3 scan.py 2>&1 | tail -3" % UPDATER_DIR, 120)
     record("inbox", "PASS", "%s.apk + .json，扫描已触发" % base)
     if out.strip():
@@ -224,11 +227,13 @@ def step_web(c):
         record("web", "FAIL", "缺少 website/index.html")
         return
     sftp = c.open_sftp()
-    ssh_run(c, "mkdir -p %s/official" % SITE_DIR)
-    sftp.put(str(page), "%s/official/index.html" % SITE_DIR)
-    with sftp.open("%s/index.html" % SITE_DIR, "w") as f:
-        f.write(ROOT_INDEX_HTML.encode("utf-8"))
-    sftp.close()
+    try:
+        ssh_run(c, "mkdir -p %s/official" % SITE_DIR)
+        sftp.put(str(page), "%s/official/index.html" % SITE_DIR)
+        with sftp.open("%s/index.html" % SITE_DIR, "w") as f:
+            f.write(ROOT_INDEX_HTML.encode("utf-8"))
+    finally:
+        sftp.close()
     record("web", "PASS", "official/index.html + 根索引跳转页")
 
 
@@ -333,8 +338,10 @@ def step_release(token, apk, ver_name, note):
 # ---------------- 步骤 8：刷新更新记录数据 ----------------
 def step_records(c):
     sftp = c.open_sftp()
-    sftp.put(str(GEN_RELEASES), "/root/gen_releases_loadingbars.py")
-    sftp.close()
+    try:
+        sftp.put(str(GEN_RELEASES), "/root/gen_releases_loadingbars.py")
+    finally:
+        sftp.close()
     out, err = ssh_run(c, "python3 /root/gen_releases_loadingbars.py", 120)
     log(out.strip())
     if err.strip():
@@ -436,6 +443,8 @@ def main():
     args = ap.parse_args()
 
     ver_name, ver_code, note = args.ver_name, args.ver_code, args.note.strip()
+    if not re.match(r"^[0-9A-Za-z._-]+$", ver_name):
+        sys.exit("版本名仅允许数字/字母/点/下划线/短横线：%s" % ver_name)
     if not note:
         sys.exit("更新说明不能为空；无实质改动的版本请归入归档，不要单独发版")
     if len(note) > 200:

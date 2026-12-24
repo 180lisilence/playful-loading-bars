@@ -107,7 +107,10 @@
 
   function openMonitor(downloadId) {
     chrome.runtime.sendMessage({ type: 'open-monitor' }, () => {
-      if (downloadId !== undefined) chrome.runtime.sendMessage({ type: 'select-download', id: downloadId }, () => {});
+      if (chrome.runtime.lastError) { window.close(); return; }
+      if (downloadId !== undefined) {
+        chrome.runtime.sendMessage({ type: 'select-download', id: downloadId }, () => { void chrome.runtime.lastError; });
+      }
       window.close();
     });
   }

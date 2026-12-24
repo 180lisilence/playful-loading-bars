@@ -69,7 +69,8 @@
   function mountGL(gl, canvas, options) {
     const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const maxFps = reduced ? 30 : (Number(options.maxFps) > 0 ? Math.min(60, Number(options.maxFps)) : 60);
-    const colors = (options.colors || ['#74826d', '#9ec9b0', '#e8d9a0', '#8fb6c4', '#c9a0a0']).map(hexRgb);
+    const DEFAULT_COLORS = ['#74826d', '#9ec9b0', '#e8d9a0', '#8fb6c4', '#c9a0a0'];
+    const colors = ((options.colors && options.colors.length) ? options.colors : DEFAULT_COLORS).map(hexRgb);
     const count = Math.max(24, Number(options.count) || 160);
     const bg = hexRgb(options.background || '#0d1727');
 
@@ -77,14 +78,26 @@
     let last = performance.now(), acc = 0, particles = [];
 
     // Program + buffers
-    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT);
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG);
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('program link: ' + gl.getProgramInfoLog(prog));
-    gl.useProgram(prog);
+    let vs = null, fs = null, prog = null, buf = null;
+    const cleanupGL = () => {
+      if (buf && gl.deleteBuffer) { gl.deleteBuffer(buf); buf = null; }
+      if (prog && gl.deleteProgram) { gl.deleteProgram(prog); prog = null; }
+      if (vs && gl.deleteShader) { gl.deleteShader(vs); vs = null; }
+      if (fs && gl.deleteShader) { gl.deleteShader(fs); fs = null; }
+    };
+    try {
+      vs = compileShader(gl, gl.VERTEX_SHADER, VERT);
+      fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG);
+      prog = gl.createProgram();
+      gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('program link: ' + gl.getProgramInfoLog(prog));
+      gl.useProgram(prog);
 
-    const buf = gl.createBuffer();
+      buf = gl.createBuffer();
+    } catch (initErr) {
+      cleanupGL();
+      throw initErr;
+    }
     const stride = 7; // x, y, r, g, b, size, alpha
     const data = new Float32Array(count * stride);
     const aPos = gl.getAttribLocation(prog, 'a_pos');
@@ -165,8 +178,19 @@
     resize();
     const obs = new ResizeObserver(resize);
     obs.observe(canvas);
+    const onContextLost = (ev) => { ev.preventDefault(); running = false; cancelAnimationFrame(raf); };
+    canvas.addEventListener('webglcontextlost', onContextLost);
     raf = requestAnimationFrame(frame);
-    return { destroy() { running = false; cancelAnimationFrame(raf); obs.disconnect(); }, resize };
+    return {
+      destroy() {
+        running = false;
+        cancelAnimationFrame(raf);
+        obs.disconnect();
+        canvas.removeEventListener('webglcontextlost', onContextLost);
+        cleanupGL();
+      },
+      resize
+    };
   }
 
   // --------------------------- Canvas 2D fallback path ---------------------------
@@ -174,7 +198,9 @@
     const ctx = canvas.getContext('2d');
     const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const maxFps = reduced ? 30 : (Number(options.maxFps) > 0 ? Math.min(60, Number(options.maxFps)) : 60);
-    const colors = options.colors || ['#74826d', '#9ec9b0', '#e8d9a0', '#8fb6c4', '#c9a0a0'];
+    const colors = (options.colors && options.colors.length)
+      ? options.colors
+      : ['#74826d', '#9ec9b0', '#e8d9a0', '#8fb6c4', '#c9a0a0'];
     const count = Math.max(24, Number(options.count) || 160);
     let W = 0, H = 0, dpr = 1, raf = 0, running = true;
     let last = performance.now(), acc = 0, particles = [];

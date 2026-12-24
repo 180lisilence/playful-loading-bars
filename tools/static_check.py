@@ -13,6 +13,7 @@
 
 退出码：全部通过 0；存在 FAIL 1。本脚本不替代真机实测。
 """
+import hashlib
 import re
 import subprocess
 import sys
@@ -86,13 +87,31 @@ def check_offline_assets():
 
 
 def check_no_secret():
+    # 历史口令仅以 SHA-256 摘要留存，仓内不落明文；扫描时按行/整体比对摘要。
+    known_secret_sha256 = {
+        "e69661408885012d88e572170af1589995972afb7e10c9cb7b90c24cc2a1e227",
+    }
+
+    def digest(s):
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
     # 已知 SSH 口令不得出现在入库源码；本地配置文件必须被忽略
     secret_hits = []
     tracked_dirs = [ROOT / "tools", ROOT / "android-app" / "app" / "src"]
     for d in tracked_dirs:
         for f in d.rglob("*"):
             if f.is_file() and f.name != "static_check.py" and f.suffix in (".py", ".java", ".html", ".xml", ".properties"):
-                if "LIli186137lc" in read(f):
+                try:
+                    text = read(f)
+                except Exception:
+                    continue
+                hit = digest(text.strip()) in known_secret_sha256
+                if not hit:
+                    for line in text.splitlines():
+                        if digest(line.strip()) in known_secret_sha256:
+                            hit = True
+                            break
+                if hit:
                     secret_hits.append(str(f.relative_to(ROOT)))
     ignored = False
     try:

@@ -175,6 +175,9 @@
       const active = await chrome.downloads.search({ state: 'in_progress' });
       activeTasks.clear();
       active.forEach(t => activeTasks.set(t.id, t));
+      // 清理已结束/已擦除下载的速率样本，避免样本 Map 只增不删
+      const activeIds = new Set(active.map(t => String(t.id)));
+      for (const id of speedSamples.keys()) if (!activeIds.has(id)) speedSamples.delete(id);
       active.sort((a, b) => String(b.startTime).localeCompare(String(a.startTime)));
 
       let primary = active[0] || null;

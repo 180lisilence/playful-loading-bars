@@ -138,10 +138,31 @@ public class MainActivity extends Activity {
         try {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             String js = "window.__APP_INFO__={code:" + pi.versionCode + ",name:\""
-                    + pi.versionName + "\"};";
+                    + escapeJs(pi.versionName) + "\"};";
             webView.evaluateJavascript(js, null);
         } catch (Exception ignored) {
         }
+    }
+
+    /** 转义版本名内的 JS 字符串特殊字符，避免拼进内联脚本时破坏引号/注入。 */
+    private static String escapeJs(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '\\': sb.append("\\\\"); break;
+                case '"': sb.append("\\\""); break;
+                case '\'': sb.append("\\'"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
+                    else sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     private void enterWeb() {
@@ -236,6 +257,10 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
+                // 每次下载前先清掉上一包的残留期望值与待校验 id，避免跨请求错配
+                expectedSha = null;
+                expectedSize = -1;
+                pendingDownloadId = -1;
                 fetchExpectations(apkUrl);
                 final boolean ready = expectedSha != null && !expectedSha.isEmpty();
                 new Handler(Looper.getMainLooper()).post(new Runnable() {
@@ -254,7 +279,10 @@ public class MainActivity extends Activity {
     }
 
     private void fetchExpectations(final String apkUrl) {
+        expectedSha = null;
+        expectedSize = -1;
         HttpURLConnection conn = null;
+        InputStream is = null;
         try {
             int slash = apkUrl.lastIndexOf('/');
             String base = slash >= 0 ? apkUrl.substring(0, slash + 1) : apkUrl;
@@ -262,12 +290,11 @@ public class MainActivity extends Activity {
             conn = (HttpURLConnection) u.openConnection();
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(10000);
-            InputStream is = conn.getInputStream();
+            is = conn.getInputStream();
             StringBuilder sb = new StringBuilder();
             byte[] buf = new byte[4096];
             int n;
             while ((n = is.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
-            is.close();
             JSONObject j = new JSONObject(sb.toString());
             String fname = Uri.parse(apkUrl).getLastPathSegment();
             if (fname.equals(j.optString("apk"))) {
@@ -275,7 +302,13 @@ public class MainActivity extends Activity {
                 expectedSize = j.optLong("size", -1);
             }
         } catch (Exception ignored) {
+            // 拉取失败必须清空，禁止沿用旧包期望值去校验新包
+            expectedSha = null;
+            expectedSize = -1;
         } finally {
+            if (is != null) {
+                try { is.close(); } catch (Exception ignored) {}
+            }
             if (conn != null) conn.disconnect();
         }
     }
@@ -329,11 +362,11 @@ public class MainActivity extends Activity {
     private static String sha256File(File f) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
-            FileInputStream fis = new FileInputStream(f);
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = fis.read(buf)) > 0) md.update(buf, 0, n);
-            fis.close();
+            try (FileInputStream fis = new FileInputStream(f)) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = fis.read(buf)) > 0) md.update(buf, 0, n);
+            }
             byte[] d = md.digest();
             StringBuilder sb = new StringBuilder();
             for (byte b : d) sb.append(String.format("%02x", b));
