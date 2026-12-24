@@ -144,3 +144,26 @@
 1. 先修 M1（校验值残留）、SC1（明文口令入库）、R1（版本名白名单）。
 2. 再补 M2/M3/R2 句柄与转义、E1/P1 资源释放。
 3. 测试缺口 ocean/desert 与 WebGL 断言补进 verify；真机项按授权排期复测。
+
+## 八、2.2.3 / code19 修复落实情况（2026-12-24）
+
+| 编号 | 处置 | 落点 |
+| --- | --- | --- |
+| M1 校验值残留 | 已修 | `MainActivity.java`：入队入口与 catch 分支清空 `expectedSha/expectedSize/pendingDownloadId` |
+| M2 流句柄 | 已修 | `fetchExpectations` 输入流 finally 关闭；`sha256File` 改 try-with-resources |
+| M3 版本名转义 | 已修 | 新增 `escapeJs`，版本名注入 JS 前转义引号/反斜杠/控制字符 |
+| M4 并发覆盖 | 部分缓解 | 每次下载前重置单值字段；应用内下载入口单一，未改 Map 结构，低危保留 |
+| SC1 明文口令 | 已修 | `static_check.py` 改 SHA-256 摘要比对，仓内不落明文 |
+| R1 版本名白名单 | 已修 | `release.py` 入口校验 `^[0-9A-Za-z._-]+$` |
+| R2 sftp/文件句柄 | 已修 | site/inbox/web/records 四个 sftp 改 try/finally；`load_token` 改 with |
+| R3 token 命令行 | 保留 | 沿用既定 HTTPS 一次性 URL 与 curl 链路，本机单用户环境，低危已知 |
+| E1 Logo 缓存 | 已修 | `progress-themes.js` 缓存上限 8 条，超量淘汰最老 |
+| P1 WebGL 释放 | 已修 | `particles.js` destroy 删 shader/program/buffer；监听 `webglcontextlost`；初始化失败回退前清理半成品 |
+| P2 colors 越界 | 已修 | GL/2D 路径空配色数组回退默认色板 |
+| EXT-1 样本 Map | 已修 | `monitor.js` 轮询后清掉非活动下载的速率样本 |
+| EXT-2 lastError | 已修 | `popup.js` 消息回调读取并处理 `chrome.runtime.lastError` |
+| B1 魔法串 | 已修 | 移除 `build_extension.py` 远程 URL 豁免标记 |
+| 测试缺口（第四节） | 未补 | 列入后续：ocean/desert 独立 motion 断言、WebGL 分支断言、WebM/Logo/同源单测、Java 壳与脚本单测 |
+| 真机阻塞项（第五节） | 未动 | 需授权设备复测，静态不判通过 |
+
+发版基线：2.2.3 / code19，size 301970，sha256 `7220cfd996eadb265afda3158745cea898bf64f91cf43e797b1b7cfac2467623`，证书 SHA-256 `80aa44c2…` 沿用；14 份 verify 全绿、静态检查 5/5；主源/市场/fork/Release/GH 归档/Gitee 六端核对一致。
